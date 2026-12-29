@@ -7,7 +7,7 @@ interface Props {
 
 export function StartScreen({ isBusy, isReturning, onStart }: Props) {
   return (
-    <section className="card start">
+    <section className="start">
       <h1>How are you today?</h1>
       <p>
         A few short questions about your mood, pain, sleep and symptoms. You

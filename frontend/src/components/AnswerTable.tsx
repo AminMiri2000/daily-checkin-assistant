@@ -17,12 +17,16 @@ export function AnswerTable({ title, answers, onChange }: Props) {
           <tr key={answer.question.key}>
             <th scope="row">{answer.question.label}</th>
             <td>
-              {describeValue(answer.value, answer.value_label)}
+              <span className="value">
+                {describeValue(answer.value, answer.value_label)}
+              </span>
               {answer.quote && (
-                <span className="quote">You said “{answer.quote}”</span>
+                <span className="quote">
+                  You said <q className="own-words">{answer.quote}</q>
+                </span>
               )}
               {answer.previous !== null && (
-                <span className="quote">
+                <span className="last-time">
                   Last time:{" "}
                   {describeValue(answer.previous, answer.previous_label)}
                 </span>

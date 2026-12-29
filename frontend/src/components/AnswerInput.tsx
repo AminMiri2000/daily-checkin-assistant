@@ -29,6 +29,7 @@ export function AnswerInput(props: Props) {
         placeholder={isSimple ? "A short answer" : "Or in your own words"}
         field={isSimple && question.kind !== "text" ? "number" : "text"}
         isBusy={isBusy}
+        autoFocus
         onSend={(text) => onAnswer(text, isSimple ? "direct" : "written")}
       />
     </>

@@ -11,7 +11,9 @@ export function CareTeamQuestions({ title, questions }: Props) {
       <h3>{title}</h3>
       <ul>
         {questions.map((question) => (
-          <li key={question}>“{question}”</li>
+          <li key={question}>
+            <q className="own-words">{question}</q>
+          </li>
         ))}
       </ul>
     </section>

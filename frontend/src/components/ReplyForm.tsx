@@ -2,6 +2,7 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { useDictation } from "../hooks/useDictation";
 import { stopReading } from "../hooks/useReadAloud";
+import { Icon } from "./Icon";
 
 const MAX_LENGTH = 1000; // same limit as the backend
 
@@ -23,6 +24,8 @@ interface Props {
   isBusy: boolean;
   /** `number` shows a number field, for when no AI can read a sentence. */
   field?: "text" | "number";
+  /** Puts the cursor in the field. On phones, this also opens the keyboard. */
+  autoFocus?: boolean;
   onSend: (text: string) => void;
 }
 
@@ -31,6 +34,7 @@ export function ReplyForm({
   placeholder,
   isBusy,
   field = "text",
+  autoFocus = false,
   onSend,
 }: Props) {
   const [text, setText] = useState("");
@@ -70,7 +74,7 @@ export function ReplyForm({
         step="any"
         maxLength={MAX_LENGTH}
         autoComplete="off"
-        autoFocus
+        autoFocus={autoFocus}
         // Words typed while a reply is on its way would vanish with the next question.
         readOnly={isBusy}
         value={text}
@@ -85,6 +89,7 @@ export function ReplyForm({
           disabled={isBusy || state === "working"}
           onClick={toggleSpeech}
         >
+          <Icon name={isListening ? "stop" : "microphone"} />
           {isListening ? "Stop" : "Speak"}
         </button>
       )}

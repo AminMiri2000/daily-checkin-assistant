@@ -1,4 +1,5 @@
 import { Chat } from "./components/Chat";
+import { Header } from "./components/Header";
 import { ProblemNotice } from "./components/ProblemNotice";
 import { PrototypeNotice } from "./components/PrototypeNotice";
 import { StartScreen } from "./components/StartScreen";
@@ -12,6 +13,7 @@ export function App() {
   return (
     <>
       <PrototypeNotice />
+      <Header messages={checkIn?.messages ?? null} />
       <main>
         {checkIn ? (
           <Chat

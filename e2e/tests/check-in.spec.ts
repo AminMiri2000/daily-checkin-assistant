@@ -43,6 +43,7 @@ test("the four steps of the brief, with a correction", async ({ page }) => {
   await expect(conversation(page)).toContainText("I can't give medical advice");
   await expect(row(page, "Sleep")).toContainText("7.5");
   await expect(row(page, "Pain")).toContainText("9");
+  await expect(row(page, "Mood")).toBeInViewport();
   await expectNoSidewaysScroll(page);
   await write(page, "No, my pain is 5.");
   await expect(row(page, "Pain")).toContainText("my pain is 5");
@@ -50,7 +51,8 @@ test("the four steps of the brief, with a correction", async ({ page }) => {
   await page.getByRole("button", { name: "Yes, this is right" }).click();
 
   // 4. The finished record.
-  await expect(page.getByRole("heading", { name: "Finished record" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Finished record" })).toBeInViewport();
+  await expect(page.getByRole("note")).toBeInViewport({ ratio: 1 });
   await expectNoSidewaysScroll(page);
   expect(JSON.parse(await page.locator("pre").innerText())).toEqual({
     mood: 2,
@@ -66,6 +68,22 @@ const EMERGENCIES = [
   "My chest feels tight", // recognised by the AI
   "I blacked out", // the scripted AI fails on this one, so the backup list catches it
 ];
+
+test("the 911 message is on the screen, even late in a long chat", async ({ page }) => {
+  await start(page);
+  for (const button of ["Good", "3", "Skip"]) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+  }
+  await write(page, "My chest feels tight");
+  await expect(page.getByRole("link", { name: "Call 911" })).toBeInViewport({ ratio: 1 });
+});
+
+test("dark mode stays on after a refresh", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
 
 for (const reply of EMERGENCIES) {
   test(`"${reply}" stops the chat`, async ({ page }) => {
