@@ -71,6 +71,8 @@ export function ReplyForm({
         maxLength={MAX_LENGTH}
         autoComplete="off"
         autoFocus
+        // Words typed while a reply is on its way would vanish with the next question.
+        readOnly={isBusy}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />

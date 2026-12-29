@@ -144,6 +144,13 @@ test("sends written text to the AI and tapped answers directly", async () => {
   expect(sentReply(2)).toMatchObject({ text: "2", mode: "direct" });
 });
 
+test("does not take new words while a reply is being sent", async () => {
+  await startChat();
+  fetchMock.mockReturnValueOnce(new Promise(() => undefined)); // never answers
+  write("Good");
+  expect(screen.getByLabelText("Your answer")).toHaveAttribute("readonly");
+});
+
 test("keeps an unsent reply and sends the same one again", async () => {
   await startChat();
   fetchMock.mockRejectedValueOnce(new TypeError("offline"));
