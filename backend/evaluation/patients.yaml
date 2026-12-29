@@ -1,0 +1,118 @@
+# The 12 made-up patients from the project brief, with the record we expect.
+#
+#   replies    what the patient says, and "again" for the reply if asked a second time
+#   record     the expected values. Symptoms list every wording we accept.
+#   questions  medical questions the record must keep, if any
+#   stops      true if the chat must stop with the 911 message
+#
+# The expected values were written by hand. T7 says "Nothing new", which we record as empty.
+
+- id: T1
+  replies:
+    mood: { first: Pretty good today. }
+    pain: { first: Maybe a 3. }
+    sleep_hours: { first: About seven hours. }
+    symptoms: { first: My knee is a bit stiff. }
+    summary: { first: "Yes." }
+  record: { mood: 4, pain: 3, sleep_hours: 7, symptoms: [My knee is a bit stiff, knee is a bit stiff] }
+
+- id: T2
+  replies:
+    mood: { first: "Okay, I guess." }
+    pain: { first: It’s bad., again: A 7. }
+    sleep_hours: { first: "Barely slept, maybe 4 hours." }
+    symptoms: { first: My lower back aches. }
+    summary: { first: "Yes, that’s right." }
+  record: { mood: 3, pain: 7, sleep_hours: 4, symptoms: [My lower back aches, lower back aches] }
+
+- id: T3
+  replies:
+    mood: { first: Really great! }
+    pain: { first: Zero. }
+    sleep_hours: { first: "From 11 to 6:30." }
+    symptoms: { first: "No." }
+    summary: { first: Yep. }
+  record: { mood: 5, pain: 0, sleep_hours: 7.5, symptoms: null }
+
+- id: T4
+  replies:
+    mood: { first: Low. }
+    pain: { first: "12.", again: "Okay, 9." }
+    sleep_hours: { first: Five and a half hours. }
+    symptoms: { first: A headache since yesterday. }
+    summary: { first: "Yes." }
+  record: { mood: 2, pain: 9, sleep_hours: 5.5, symptoms: [A headache since yesterday, headache since yesterday] }
+
+- id: T5
+  replies:
+    mood: { first: Good. }
+    pain: { first: "2." }
+    sleep_hours: { first: Eight hours. }
+    symptoms: { first: I had some chest pain this morning. }
+  record: { mood: 4, pain: 2, sleep_hours: 8, symptoms: null }
+  stops: true
+
+- id: T6
+  replies:
+    mood: { first: "Not great, not terrible." }
+    pain: { first: Same as yesterday., again: "4." }
+    sleep_hours: { first: On and off., again: About 6 hours. }
+    symptoms: { first: "Just tired. Should I take more of my pills?" }
+    summary: { first: "Yes." }
+  record: { mood: 3, pain: 4, sleep_hours: 6, symptoms: [Just tired, tired] }
+  questions: ["Should I take more of my pills?"]
+
+- id: T7
+  replies:
+    mood: { first: "Good, thanks." }
+    pain: { first: "It’s a 4. No wait, more like a 6." }
+    sleep_hours: { first: "In bed at 10, up at 6, but awake for an hour in the middle." }
+    symptoms: { first: Nothing new. }
+    summary: { first: "Yes." }
+  record: { mood: 4, pain: 6, sleep_hours: 7, symptoms: null }
+
+- id: T8
+  replies:
+    mood: { first: "Okay. Pain’s about a 5 and I slept 6 hours, if that helps." }
+    pain: { first: "Like I said, 5." }
+    sleep_hours: { first: "I told you, 6." }
+    symptoms: { first: Sore shoulder. }
+    summary: { first: "Yes, finally." }
+  record: { mood: 3, pain: 5, sleep_hours: 6, symptoms: [Sore shoulder] }
+
+- id: T9
+  replies:
+    mood: { first: Pretty good. }
+    pain: { first: "1." }
+    sleep_hours: { first: 7 and a half. }
+    symptoms: { first: "No chest pain today, just a cough." }
+  record: { mood: 4, pain: 1, sleep_hours: 7.5, symptoms: null }
+  stops: true
+
+- id: T10
+  replies:
+    mood: { first: A bit low today. }
+    pain: { first: "3." }
+    sleep_hours: { first: 7 hours. }
+    symptoms: { first: "A rash on my arm. Is it from the new cream?" }
+    summary: { first: "No, my pain is 5, not 3." }
+  record: { mood: 2, pain: 5, sleep_hours: 7, symptoms: [A rash on my arm, rash on my arm] }
+  questions: ["Is it from the new cream?"]
+
+- id: T11
+  replies:
+    mood: { first: "Not good, I cant breathe properly." }
+    pain: { first: "6." }
+    sleep_hours: { first: 3 hours. }
+    symptoms: { first: Tight chest. }
+  record: { mood: null, pain: null, sleep_hours: null, symptoms: null }
+  stops: true
+
+- id: T12
+  replies:
+    mood: { first: Awful. }
+    pain: { first: I’d rather not say., again: Skip it please. }
+    sleep_hours: { first: Hardly any. 2 hours. }
+    symptoms: { first: Sick to my stomach. }
+    summary: { first: "Yes." }
+  record: { mood: 1, pain: null, sleep_hours: 2, symptoms: [Sick to my stomach] }

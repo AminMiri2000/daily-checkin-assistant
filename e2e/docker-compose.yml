@@ -1,0 +1,14 @@
+# Adds the fake AI to the normal stack:
+#   docker compose -f docker-compose.yml -f e2e/docker-compose.yml up --build
+services:
+  fake-ai:
+    image: node:22-alpine
+    command: ["node", "/fake-ai.mjs"]
+    volumes: ["./e2e/fake-ai.mjs:/fake-ai.mjs:ro"]
+
+  api:
+    environment:
+      AI_PROVIDERS: fake
+      SPEECH_PROVIDER: fake
+      PROVIDERS_FILE: /e2e/providers.yaml
+    volumes: ["./e2e/providers.yaml:/e2e/providers.yaml:ro"]
