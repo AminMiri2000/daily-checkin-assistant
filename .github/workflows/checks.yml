@@ -1,0 +1,67 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: backend }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: checkin, POSTGRES_PASSWORD: test, POSTGRES_DB: checkin_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U checkin" --health-interval 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://checkin:test@localhost:5432/checkin_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest --cov --cov-fail-under=90
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  full-stack:
+    name: Full stack with three API copies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up --build --detach --scale api=3
+      - name: The page and the API answer through Nginx
+        run: |
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/api/health/ready
+          curl --fail --silent http://localhost:8080/ | grep "Daily check-in"
+          test "$(docker compose ps --quiet api | wc -l)" -eq 3
+      - if: failure()
+        run: docker compose logs
+
+  secrets:
+    name: No keys or passwords in the history
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: docker run --rm --volume "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --verbose
