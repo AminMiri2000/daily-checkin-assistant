@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     # others take over if it fails.
     ai_providers: str = "gemini"
     providers_file: Path = DEFAULT_PROVIDERS_FILE
-    ai_timeout_seconds: float = Field(default=20, gt=0)
+    ai_timeout_seconds: float = Field(default=10, gt=0)
     ai_max_concurrent: int = Field(default=20, ge=1)
 
     @property

@@ -108,7 +108,8 @@ sequenceDiagram
 
 **Buttons skip the AI.** Tapped answers go through `application/direct_reader.py`, but still pass the
 emergency rule and every check. If no AI is available, the page switches to buttons and short fields,
-so a patient can always finish.
+so a patient can always finish. Short typed answers are then checked against the broad list of warning
+signs in `domain/safety.py`. That list can stop a harmless chat, so it is only used without AI.
 
 ## 5. The states of a check-in
 
@@ -156,7 +157,8 @@ writes a message to the patient.
 | A malformed form | It is rejected and counts as "no answer" |
 | Instructions hidden in a reply | The reply is sent as data, and the form leaves no room to act on them |
 | A believable but wrong reading | The patient checks the summary |
-| The service is down or out of quota | The next AI in the list takes over |
+| The service fails for a moment or is out of quota | The next AI takes over, and the list is tried twice |
+| No AI answers at all | A broad list of warning signs stops the chat for possible emergencies. For anything else, the page offers buttons |
 
 **Choosing an AI.** `.env` holds an ordered list, such as `AI_PROVIDERS=gemini,groq`. The services
 are described in `backend/app/config/providers.yaml`. Most services copy the OpenAI-style API, so
@@ -257,8 +259,8 @@ so update it if you keep the new one.
 
 - **Patients and data are made up.** Nobody receives the record. The brief leaves sending it out.
 - **There is no sign-in.** Anyone with a check-in's random ID could open it.
-- **Emergencies in other words depend on the AI.** If the patient uses buttons, or no AI is available,
-  only the fixed phrases stop the chat.
+- **Emergencies in other words depend mostly on the AI.** Without it, a list of warning signs is used,
+  which is broader but understands less.
 - **Corrections in words need the AI.** Without it, the patient can confirm or leave, but not correct.
 - **English only,** and each check-in stands alone. The chat does not remember yesterday.
 - **Browser tests use a scripted AI.** The real one is measured separately, as section 7 explains.

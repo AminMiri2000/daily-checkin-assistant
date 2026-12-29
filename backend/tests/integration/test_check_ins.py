@@ -147,11 +147,12 @@ def test_an_emergency_stops_the_check_in(client: TestClient, reply: str) -> None
     assert send(client, check_in, "I am fine").status_code == 409
 
 
-def test_the_emergency_rule_also_covers_simple_fields(client: TestClient) -> None:
+@pytest.mark.parametrize("symptom", ["chest pain", "chest feels tight", "I passed out"])
+def test_the_emergency_checks_also_cover_simple_fields(client: TestClient, symptom: str) -> None:
     check_in = start(client)
     for tapped in ("4", "2", "7"):
         send(client, check_in, tapped, "direct")
-    stopped = send(client, check_in, "chest pain", "direct").json()
+    stopped = send(client, check_in, symptom, "direct").json()
     assert stopped["status"] == "stopped_emergency"
 
 

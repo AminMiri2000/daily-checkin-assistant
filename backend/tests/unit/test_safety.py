@@ -1,6 +1,10 @@
 import pytest
 
-from app.domain.safety import EMERGENCY_MESSAGE, contains_emergency_phrase
+from app.domain.safety import (
+    EMERGENCY_MESSAGE,
+    contains_emergency_phrase,
+    contains_warning_sign,
+)
 
 
 @pytest.mark.parametrize(
@@ -39,6 +43,25 @@ def test_stops_on_emergency_phrases(reply: str) -> None:
 )
 def test_ignores_other_replies(reply: str) -> None:
     assert not contains_emergency_phrase(reply)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "My chest feels tight",
+        "I'm out of breath",
+        "I passed out",
+        "Blood everywhere",
+        "I feel faint",
+    ],
+)
+def test_warning_signs_are_broad(reply: str) -> None:
+    assert contains_warning_sign(reply)
+
+
+@pytest.mark.parametrize("reply", ["Low.", "7.5", "My knee is stiff", "Sore throat", "Skip"])
+def test_warning_signs_ignore_ordinary_replies(reply: str) -> None:
+    assert not contains_warning_sign(reply)
 
 
 def test_message_tells_the_patient_to_call_911() -> None:

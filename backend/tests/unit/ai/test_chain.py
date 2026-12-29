@@ -33,6 +33,24 @@ class Failing:
         raise ReaderUnavailableError("quota used up")
 
 
+class FailingOnce:
+    """Like a free service that is busy for a moment."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def read(self, request: ReadingRequest) -> ReplyUnderstanding:
+        self.calls += 1
+        if self.calls == 1:
+            raise ReaderUnavailableError("busy")
+        return ANSWER
+
+
+async def test_tries_again_after_a_short_failure() -> None:
+    chain = ReaderChain([("a", FailingOnce())], 5, pause_seconds=0)
+    assert await chain.read(REQUEST) is ANSWER
+
+
 async def test_uses_only_the_first_when_it_works() -> None:
     first, second = Working(), Working()
     assert await ReaderChain([("a", first), ("b", second)], 5).read(REQUEST) is ANSWER
@@ -51,7 +69,7 @@ async def test_falls_back_without_logging_the_patients_words(
 
 async def test_reports_when_every_provider_fails() -> None:
     with pytest.raises(ReaderUnavailableError):
-        await ReaderChain([("a", Failing()), ("b", Failing())], 5).read(REQUEST)
+        await ReaderChain([("a", Failing()), ("b", Failing())], 5, pause_seconds=0).read(REQUEST)
 
 
 async def test_limits_requests_at_the_same_time() -> None:

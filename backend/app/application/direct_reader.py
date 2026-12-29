@@ -5,6 +5,7 @@ The chat uses it when the patient taps an answer, and when every AI is unavailab
 
 from app.application.reader import ReadingRequest
 from app.domain.models import QuestionKind
+from app.domain.safety import contains_warning_sign
 from app.domain.understanding import Finding, Outcome, ReplyUnderstanding, SummaryResponse
 
 # What the page sends when the patient taps these buttons.
@@ -28,7 +29,8 @@ class DirectReader:
             finding = Finding(question.key, outcome, reply)
         else:
             finding = Finding(question.key, Outcome.ANSWERED, reply, number=_to_number(reply))
-        return ReplyUnderstanding((finding,))
+        # A short answer typed without AI still needs a check for emergencies.
+        return ReplyUnderstanding((finding,), possible_emergency=contains_warning_sign(reply))
 
 
 def _to_number(text: str) -> float | None:

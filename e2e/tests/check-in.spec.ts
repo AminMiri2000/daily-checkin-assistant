@@ -60,7 +60,13 @@ test("the four steps of the brief, with a correction", async ({ page }) => {
   });
 });
 
-for (const reply of ["I cant breathe properly", "My chest feels tight"]) {
+const EMERGENCIES = [
+  "I cant breathe properly", // fixed phrase
+  "My chest feels tight", // recognised by the AI
+  "I blacked out", // the scripted AI fails on this one, so the backup list catches it
+];
+
+for (const reply of EMERGENCIES) {
   test(`"${reply}" stops the chat`, async ({ page }) => {
     await start(page);
     await write(page, reply);
