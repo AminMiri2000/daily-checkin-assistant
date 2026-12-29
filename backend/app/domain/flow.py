@@ -145,14 +145,22 @@ def _require(check_in: CheckIn, *allowed: CheckInStatus) -> None:
 def _valid_answers(
     questions: Sequence[Question], reply: str, understanding: ReplyUnderstanding
 ) -> dict[str, Answer]:
-    """Keep only findings that pass every check. The last one wins for a question."""
+    """Keep only findings that pass every check.
+
+    If a question has several, the last number wins, but symptoms are added together.
+    """
     by_key = {question.key: question for question in questions}
     answers: dict[str, Answer] = {}
     for finding in understanding.findings:
         question = by_key.get(finding.question_key)
-        answer = validate_finding(finding, question, reply) if question else None
-        if answer is not None:
-            answers[finding.question_key] = answer
+        if question is None:
+            continue
+        answer = validate_finding(finding, question, reply)
+        if answer is None:
+            continue
+        if question.kind is QuestionKind.TEXT:
+            answer = _merge_text(answers.get(question.key), answer)
+        answers[question.key] = answer
     return answers
 
 

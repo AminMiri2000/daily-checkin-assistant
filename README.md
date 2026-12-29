@@ -11,7 +11,7 @@ symptoms, then turns the replies into a record that the patient confirms.
 You need Docker with Compose.
 
 ```bash
-cp .env.example .env      # then change the password inside
+cp .env.example .env      # then set a password and one AI key
 docker compose up --build
 ```
 
@@ -22,6 +22,17 @@ Open <http://localhost:8080>.
 ```bash
 docker compose --profile test run --rm --build backend-tests
 ```
+
+Measure how well an AI reads replies (uses its real API):
+
+```bash
+docker compose run --rm --build evaluate --provider gemini
+```
+
+## Choose the AI
+
+Set `AI_PROVIDERS` in `.env`. Gemini, Groq, Claude and local models through Ollama are ready to
+use, and the next one in the list takes over if one fails.
 
 ## Learn how it works
 
