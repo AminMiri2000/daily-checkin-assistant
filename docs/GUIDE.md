@@ -1,6 +1,7 @@
 # How the daily check-in assistant works
 
 This guide explains what happens behind the curtain. You do not need to read the code first.
+When you want to, [the walkthrough](WALKTHROUGH.md) explains it file by file.
 
 ## 1. What it does
 
@@ -52,7 +53,7 @@ backend/migrations/  database changes, in order
 backend/tests/       unit and integration tests
 frontend/src/        the page: api, hooks and components
 e2e/                 browser tests with a scripted AI
-docs/                this guide
+docs/                this guide and the walkthrough
 ```
 
 Dependencies point inward. `domain` imports nothing from the other folders, so its rules can be
