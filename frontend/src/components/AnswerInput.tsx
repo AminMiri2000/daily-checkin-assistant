@@ -26,7 +26,7 @@ export function AnswerInput(props: Props) {
       <ReplyForm
         key={`${question.key}-${isSimple}`}
         label={isChange ? `New answer for ${question.label}` : "Your answer"}
-        placeholder={isSimple ? "A short answer" : "Or say it in your words"}
+        placeholder={isSimple ? "A short answer" : "Or in your own words"}
         field={isSimple && question.kind !== "text" ? "number" : "text"}
         isBusy={isBusy}
         onSend={(text) => onAnswer(text, isSimple ? "direct" : "written")}

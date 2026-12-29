@@ -6,22 +6,33 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import check_ins, health
+from app.api import check_ins, health, speech
 from app.api.errors import add_error_handlers
 from app.application.reader import ReplyReader
 from app.application.service import CheckInService
+from app.application.transcriber import Transcriber
 from app.config.providers import load_providers
 from app.config.questions import load_questions
 from app.config.settings import Settings, get_settings
-from app.infrastructure.ai.factory import create_chain
+from app.infrastructure.ai.factory import create_chain, create_transcriber
 from app.infrastructure.database.engine import create_engine
 from app.infrastructure.database.store import PostgresCheckInStore
 
 
-def create_app(settings: Settings | None = None, reader: ReplyReader | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    reader: ReplyReader | None = None,
+    transcriber: Transcriber | None = None,
+) -> FastAPI:
     """Create the app. Tests pass their own settings and a reader that needs no AI."""
     settings = settings or get_settings()
     reader = reader or _create_reader(settings)
+    transcriber = transcriber or create_transcriber(
+        settings.speech_provider,
+        load_providers(settings.providers_file),
+        os.environ,
+        timeout_seconds=settings.ai_timeout_seconds,
+    )
     questions = load_questions()
 
     @asynccontextmanager
@@ -34,8 +45,10 @@ def create_app(settings: Settings | None = None, reader: ReplyReader | None = No
 
     app = FastAPI(title="Daily check-in assistant", lifespan=lifespan)
     app.state.questions = questions
+    app.state.transcriber = transcriber
     app.include_router(health.router)
     app.include_router(check_ins.router)
+    app.include_router(speech.router)
     add_error_handlers(app)
     return app
 

@@ -25,6 +25,7 @@ class Provider(BaseModel):
     model: str = Field(min_length=1)
     base_url: str | None = None
     key_variable: str | None = None
+    speech_model: str | None = None
     requests_per_minute: int | None = Field(default=None, ge=1)
     options: dict[str, Any] = Field(default_factory=dict)
 
@@ -32,6 +33,8 @@ class Provider(BaseModel):
     def _check_address(self) -> Self:
         if self.api is ProviderApi.OPENAI and self.base_url is None:
             raise ValueError("an OpenAI-style provider needs a base_url")
+        if self.speech_model and self.api is not ProviderApi.OPENAI:
+            raise ValueError("speech needs an OpenAI-style provider")
         return self
 
 

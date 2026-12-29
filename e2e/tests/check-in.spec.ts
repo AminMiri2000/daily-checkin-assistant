@@ -96,6 +96,16 @@ test("buttons work without any AI", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Finished record" })).toBeVisible();
 });
 
+test("an answer can be spoken, checked and sent", async ({ page }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Speak" }).click();
+  await page.waitForTimeout(500); // record a little sound
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByLabel("Your answer")).toHaveValue("Low.");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(conversation(page)).toContainText("How bad is your pain");
+});
+
 test("a refresh continues the same check-in", async ({ page }) => {
   await start(page);
   await write(page, "Low.");

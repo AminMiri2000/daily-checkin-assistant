@@ -6,10 +6,12 @@ from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
 
 from app.application.reader import ReplyReader
+from app.application.transcriber import Transcriber
 from app.config.providers import Provider, ProviderApi
 from app.infrastructure.ai.chain import ReaderChain
 from app.infrastructure.ai.claude import ClaudeReader
 from app.infrastructure.ai.openai_compatible import OpenAICompatibleReader
+from app.infrastructure.ai.speech import OpenAICompatibleTranscriber
 
 
 def create_chain(
@@ -49,6 +51,26 @@ def create_reader(
         api_key=key, base_url=provider.base_url, timeout=timeout_seconds, max_retries=max_retries
     )
     return OpenAICompatibleReader(client, provider.model, provider.options)
+
+
+def create_transcriber(
+    name: str,
+    providers: Mapping[str, Provider],
+    environment: Mapping[str, str],
+    *,
+    timeout_seconds: float,
+) -> Transcriber | None:
+    """Build the speech service, or return None if it is not set up. Speech is optional."""
+    provider = providers.get(name)
+    if provider is None or provider.speech_model is None:
+        return None
+    key = environment.get(provider.key_variable, "").strip() if provider.key_variable else "none"
+    if not key:
+        return None
+    client = AsyncOpenAI(
+        api_key=key, base_url=provider.base_url, timeout=timeout_seconds, max_retries=1
+    )
+    return OpenAICompatibleTranscriber(client, provider.speech_model)
 
 
 def _key_for(provider: Provider, environment: Mapping[str, str]) -> str:

@@ -50,12 +50,16 @@ docker compose run --rm --build evaluate --provider gemini
 Set `AI_PROVIDERS` in `.env`. Gemini, Groq, Claude and local models through Ollama are ready to
 use, and the next one in the list takes over if one fails.
 
+A free Groq key also gives better speech recognition for the "Speak" button.
+
 ## Learn how it works
 
 [docs/GUIDE.md](docs/GUIDE.md) explains the flows, the stack and the design, with diagrams.
 
 ## Tools used
 
+- **AI in the tool:** Gemini 3.5 Flash-Lite reads replies, with GPT-OSS 120B on Groq as a backup.
+  Whisper large-v3 on Groq turns speech into text.
 - **AI assistant:** Claude helped design the tool and write the code, tests and documents.
 - **Open source:** FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, React, Vite, Nginx,
   Docker, pytest, Vitest, Playwright, Ruff, mypy and Prettier.

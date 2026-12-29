@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.application.reader import ReaderUnavailableError
 from app.application.store import CheckInNotFoundError, ConflictError
+from app.application.transcriber import TranscriberUnavailableError
 from app.domain.flow import InvalidMoveError
 
 _RESPONSES: dict[type[Exception], tuple[int, str]] = {
@@ -14,6 +15,10 @@ _RESPONSES: dict[type[Exception], tuple[int, str]] = {
     ReaderUnavailableError: (
         status.HTTP_503_SERVICE_UNAVAILABLE,
         "Written replies cannot be read right now. Use the buttons",
+    ),
+    TranscriberUnavailableError: (
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        "Speech cannot be turned into text right now",
     ),
 }
 

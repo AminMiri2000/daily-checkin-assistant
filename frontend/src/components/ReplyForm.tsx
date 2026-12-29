@@ -1,6 +1,21 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
+
+import { useDictation } from "../hooks/useDictation";
+import { stopReading } from "../hooks/useReadAloud";
 
 const MAX_LENGTH = 1000; // same limit as the backend
+
+const SPEECH_PROBLEMS = {
+  blocked:
+    "The microphone is blocked. You can allow it in your browser, or type.",
+  failed: "I couldn't hear that. Please try again, or type.",
+};
+
+const SPEECH_HINTS = {
+  idle: undefined,
+  listening: "Listening…",
+  working: "Writing it down…",
+};
 
 interface Props {
   label: string;
@@ -19,11 +34,29 @@ export function ReplyForm({
   onSend,
 }: Props) {
   const [text, setText] = useState("");
+  const showSpeech = useCallback(
+    (speech: string) => setText(speech.trim().slice(0, MAX_LENGTH)),
+    [],
+  );
+  const { state, problem, isSupported, start, stop, cancel } =
+    useDictation(showSpeech);
+  const isListening = state === "listening";
+
+  const toggleSpeech = () => {
+    if (isListening) {
+      stop();
+      return;
+    }
+    stopReading();
+    setText(""); // a new recording replaces the old text
+    start();
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const reply = text.trim();
     if (!reply || isBusy) return;
+    cancel();
     onSend(reply);
     setText("");
   };
@@ -32,7 +65,7 @@ export function ReplyForm({
     <form className="reply-form" onSubmit={submit}>
       <input
         aria-label={label}
-        placeholder={placeholder}
+        placeholder={SPEECH_HINTS[state] ?? placeholder}
         type={field}
         step="any"
         maxLength={MAX_LENGTH}
@@ -41,9 +74,26 @@ export function ReplyForm({
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
+      {/* Speech gives words, which a number field cannot hold. */}
+      {isSupported && field === "text" && (
+        <button
+          type="button"
+          className={isListening ? "microphone on" : "microphone"}
+          aria-pressed={isListening}
+          disabled={isBusy || state === "working"}
+          onClick={toggleSpeech}
+        >
+          {isListening ? "Stop" : "Speak"}
+        </button>
+      )}
       <button className="primary" disabled={isBusy || !text.trim()}>
         Send
       </button>
+      {problem && (
+        <p className="dictation-problem" role="status">
+          {SPEECH_PROBLEMS[problem]}
+        </p>
+      )}
     </form>
   );
 }

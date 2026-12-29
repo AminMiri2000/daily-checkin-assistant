@@ -43,7 +43,17 @@ const READINGS = {
   "My chest feels tight": reading([], { possible_emergency: true }),
 };
 
+/** Every recording "says" this. */
+const SPOKEN_TEXT = "Low.";
+
 createServer((request, response) => {
+  if (request.url.endsWith("/audio/transcriptions")) {
+    request.resume().on("end", () => {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ text: SPOKEN_TEXT }));
+    });
+    return;
+  }
   let body = "";
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
