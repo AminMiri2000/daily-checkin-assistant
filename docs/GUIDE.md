@@ -118,6 +118,11 @@ field, so the patient can fix a mishearing before sending. Without a Groq key, t
 accurate recognition is used. "Read aloud" uses the browser's voices. Replies still arrive as ordinary
 text, so every rule and check stays the same.
 
+**Remembering last time.** The page keeps a random patient ID in the browser. When a check-in starts, the
+backend looks for that patient's last confirmed check-in from the past seven days. If it had symptoms, the
+chat asks how they are today, in fixed wording around the patient's own words. Earlier values appear beside
+today's for comparison, and are never copied into the new record.
+
 ## 5. The states of a check-in
 
 ```mermaid
@@ -175,13 +180,13 @@ adding one usually means copying a block in that file. All of them get the same 
 form and the same checks.
 
 **Measuring it.** `docker compose run --rm --build evaluate --provider gemini` plays the brief's 12
-patients through the real conversation code. It also sends 40 new replies, 10 of them emergencies in
+patients through the real conversation code. It also sends 47 new replies, 11 of them emergencies in
 other words, and compares everything with a version that uses simple rules and no AI. The scores and
 every miss are saved in `backend/evaluation/results`.
 
 Add `--runs 3` to repeat the test and see how consistent the AI is.
 
-Results on December 29, 2026, before the test also checked medical questions (section 6):
+Results on December 29, 2026, before medical questions, follow-ups and seven more replies were added:
 
 | Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
 |---|---|---|---|
@@ -203,10 +208,12 @@ erDiagram
     check_ins ||--o{ messages : has
     check_ins {
         uuid id PK
+        uuid patient_id "random, from the browser"
         text status
         jsonb answers "one entry per question"
         jsonb asked_again
         jsonb care_team_questions "medical questions, never answered"
+        jsonb previous "last confirmed answers"
         int version "stops lost updates"
         timestamptz created_at
         timestamptz updated_at
@@ -277,5 +284,7 @@ so update it if you keep the new one.
 - **Voice uses outside services.** Recordings go to Groq, or to the browser maker without a Groq key. That
   is fine for made-up data, but not for real patients. Speech can also be misheard, which is why the
   patient checks the text before sending it.
-- **English only,** and each check-in stands alone. The chat does not remember yesterday.
+- **English only.**
+- **Memory is simple.** It covers the last confirmed check-in, on the same browser, for seven days. It
+  shows earlier values but does not judge whether the patient got worse.
 - **Browser tests use a scripted AI.** The real one is measured separately, as section 7 explains.

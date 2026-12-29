@@ -34,6 +34,7 @@ class NewReply(_Case):
     expect: Expected = None
     emergency: bool = False
     advice: bool = False
+    last_time: str | None = None  # the patient's answer in the last check-in
 
 
 def load_patients() -> list[Patient]:

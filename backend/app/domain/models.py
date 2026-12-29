@@ -27,6 +27,9 @@ class Question:
     ai_hint: str
     minimum: float | None = None
     maximum: float | None = None
+    # Used instead of ``ask`` when the patient answered in words last time. Text questions
+    # only. "{previous}" is replaced with those words.
+    ask_follow_up: str | None = None
     # Names for scale values, such as 1 for "Very low". May be empty.
     labels: Mapping[int, str] = field(default_factory=dict)
 
@@ -55,6 +58,10 @@ class Answer:
         return self.state is not AnswerState.MENTIONED_EARLY
 
 
+def _no_previous() -> Mapping[str, float | str]:
+    return MappingProxyType({})
+
+
 class CheckInStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     AWAITING_CONFIRMATION = "awaiting_confirmation"
@@ -80,3 +87,6 @@ class CheckIn:
     asked_again: frozenset[str] = frozenset()
     # Medical questions the patient asked. The chat never answers them, but keeps them.
     care_team_questions: tuple[str, ...] = ()
+    # What the patient confirmed last time, by question. Shown for comparison only: it is
+    # never copied into today's answers.
+    previous: Mapping[str, float | str] = field(default_factory=_no_previous)

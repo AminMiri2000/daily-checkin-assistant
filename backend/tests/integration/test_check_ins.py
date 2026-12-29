@@ -3,13 +3,14 @@
 import asyncio
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from sqlalchemy import text
 
 from app.application.service import CheckInService, ReplyMode
 from app.application.store import ConflictError
@@ -69,8 +70,8 @@ def client(migrated: Settings, reader: ScriptedReader) -> Iterator[TestClient]:
         yield client
 
 
-def start(client: TestClient) -> str:
-    response = client.post("/api/check-ins")
+def start(client: TestClient, patient: UUID | None = None) -> str:
+    response = client.post("/api/check-ins", json={"patient_id": str(patient) if patient else None})
     assert response.status_code == 201
     return str(response.json()["id"])
 
@@ -223,6 +224,62 @@ def test_empty_and_very_long_replies_are_refused(client: TestClient, text: str) 
 
 def test_an_unknown_check_in_is_not_found(client: TestClient) -> None:
     assert client.get(f"/api/check-ins/{uuid4()}").status_code == 404
+
+
+class TestRememberingLastTime:
+    """The next check-in follows up on the last confirmed one."""
+
+    def answer(self, client: TestClient, check_in: str, *replies: str) -> dict[str, Any]:
+        for reply in replies:
+            response = send(client, check_in, reply, "direct")
+        body: dict[str, Any] = response.json()
+        return body
+
+    def test_asks_about_the_last_symptoms(self, client: TestClient) -> None:
+        patient = uuid4()
+        self.answer(client, start(client, patient), "4", "3", "7", "My knee is stiff", "Yes")
+
+        second = self.answer(client, start(client, patient), "2", "5", "6")
+        assert "Last time you mentioned: “My knee is stiff”" in second["messages"][-1]["text"]
+        mood = second["answers"][0]
+        assert (mood["value"], mood["previous"], mood["previous_label"]) == (2, 4, "Good")
+
+        # Last time is shown for comparison, and never becomes today's answer.
+        finished = self.answer(client, second["id"], "None", "Yes")
+        assert finished["record"]["symptoms"] is None
+        third = self.answer(client, start(client, patient), "2", "5", "6")
+        assert third["messages"][-1]["text"] == "Do you have any symptoms today?"
+
+    def test_forgets_unconfirmed_and_stopped_check_ins(self, client: TestClient) -> None:
+        patient = uuid4()
+        self.answer(client, start(client, patient), "4", "3", "7", "My knee is stiff")
+        self.answer(client, start(client, patient), "4", "3", "7", "chest pain")
+        latest = self.answer(client, start(client, patient), "4", "3", "7")
+        assert latest["messages"][-1]["text"] == "Do you have any symptoms today?"
+
+    def test_keeps_patients_apart(self, client: TestClient) -> None:
+        self.answer(client, start(client, uuid4()), "4", "3", "7", "My knee is stiff", "Yes")
+        for other in (uuid4(), None):
+            asked = self.answer(client, start(client, other), "4", "3", "7")
+            assert asked["messages"][-1]["text"] == "Do you have any symptoms today?"
+
+    async def test_forgets_after_a_week(
+        self, migrated: Settings, questions: tuple[Question, ...], reader: ScriptedReader
+    ) -> None:
+        engine = create_engine(migrated)
+        store, patient = PostgresCheckInStore(engine), uuid4()
+        service = CheckInService(store, reader, questions)
+        check_in = (await service.start(patient)).check_in
+        for tapped in ("4", "3", "7", "My knee is stiff", "Yes"):
+            await service.reply(check_in.id, uuid4(), tapped, ReplyMode.DIRECT)
+
+        assert (await service.start(patient)).check_in.previous
+        async with engine.begin() as connection:
+            await connection.execute(
+                text("UPDATE check_ins SET created_at = created_at - interval '8 days'")
+            )
+        assert not (await service.start(patient)).check_in.previous
+        await engine.dispose()
 
 
 class TestTwoServersAtOnce:

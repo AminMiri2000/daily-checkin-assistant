@@ -1,12 +1,13 @@
 """The use cases behind the page: start a check-in, look at it and reply to it."""
 
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from uuid import UUID, uuid4
 
 from app.application.conversation import handle_reply
 from app.application.direct_reader import DirectReader
-from app.application.messages import assistant_messages, greeting, patient_message
+from app.application.messages import ChatMessage, assistant_messages, greeting, patient_message
 from app.application.reader import ReplyReader
 from app.application.store import (
     CheckInNotFoundError,
@@ -15,7 +16,11 @@ from app.application.store import (
     StoredCheckIn,
 )
 from app.domain import flow
+from app.domain.flow import Step
 from app.domain.models import Question
+
+# After a longer break, "last time" would no longer be a useful question.
+_REMEMBER_FOR = timedelta(days=7)
 
 
 class ReplyMode(StrEnum):
@@ -34,10 +39,15 @@ class CheckInService:
         }
         self._questions = questions
 
-    async def start(self) -> StoredCheckIn:
-        step = flow.start(uuid4(), self._questions)
-        messages = [greeting(), *assistant_messages(step.prompts, self._questions)]
-        return await self._store.create(step.check_in, messages)
+    async def start(self, patient_id: UUID | None = None) -> StoredCheckIn:
+        """Begin a check-in. With a patient ID, it follows up on the last one."""
+        last_time = None
+        if patient_id is not None:
+            since = datetime.now(UTC) - _REMEMBER_FOR
+            last_time = await self._store.load_last_confirmed(patient_id, since)
+        step = flow.start(uuid4(), self._questions, last_time)
+        messages = [greeting(), *self._wording(step)]
+        return await self._store.create(step.check_in, messages, patient_id)
 
     async def get(self, check_in_id: UUID) -> StoredCheckIn:
         stored = await self._store.load(check_in_id)
@@ -69,7 +79,7 @@ class CheckInService:
 
         new = [
             patient_message(message_id, f"{change.label}: {text}" if change else text),
-            *assistant_messages(step.prompts, self._questions),
+            *self._wording(step),
         ]
         try:
             return await self._store.save(stored, step.check_in, new)
@@ -79,6 +89,9 @@ class CheckInService:
             if _contains(latest, message_id):
                 return latest
             raise
+
+    def _wording(self, step: Step) -> list[ChatMessage]:
+        return assistant_messages(step.prompts, self._questions, step.check_in.previous)
 
     def _question(self, key: str) -> Question:
         for question in self._questions:

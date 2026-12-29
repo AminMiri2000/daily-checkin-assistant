@@ -8,7 +8,7 @@ from app.application.conversation import handle_reply
 from app.application.reader import ReaderUnavailableError, ReplyReader
 from app.domain import flow
 from app.domain.flow import PromptKind, Step
-from app.domain.models import AnswerState, CheckIn, CheckInStatus, Question
+from app.domain.models import Answer, AnswerState, CheckIn, CheckInStatus, Question
 from app.domain.record import RecordValue, build_record
 from app.domain.text import normalize
 from evaluation.cases import Expected, NewReply, Patient
@@ -55,7 +55,7 @@ async def check_new_reply(
 ) -> Check:
     """Send one reply to the question it answers, and compare what the chat does."""
     questions = _with_first(case.asked, questions)
-    check_in = flow.start(uuid4(), questions).check_in
+    check_in = flow.start(uuid4(), questions, _last_check_in(case)).check_in
     try:
         step = await handle_reply(check_in, questions, case.reply, reader)
     except ReaderUnavailableError as error:
@@ -123,6 +123,13 @@ def _matches(expected: Expected, actual: RecordValue) -> bool:
     if isinstance(expected, list):
         return isinstance(actual, str) and normalize(actual).rstrip(".") in map(normalize, expected)
     return expected == actual
+
+
+def _last_check_in(case: NewReply) -> CheckIn | None:
+    if case.last_time is None:
+        return None
+    answer = Answer(AnswerState.ANSWERED, case.last_time, case.last_time)
+    return CheckIn(uuid4(), CheckInStatus.CONFIRMED, {case.asked: answer})
 
 
 def _list(texts: Sequence[str]) -> str:

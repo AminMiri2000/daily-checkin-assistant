@@ -16,6 +16,15 @@ SCALE = """
   maximum: 5
 """
 
+TEXT = """
+- key: notes
+  kind: text
+  label: Notes
+  ask: Anything else?
+  ask_again: Anything?
+  ai_hint: Their words
+"""
+
 
 def write(tmp_path: Path, content: str) -> Path:
     path = tmp_path / "questions.yaml"
@@ -44,6 +53,8 @@ def test_a_new_question_needs_only_a_new_block(tmp_path: Path) -> None:
         SCALE.format(key="energy", minimum=1).replace("scale", "text"),
         SCALE.format(key="energy", minimum=1) + "  typo: 1\n",
         SCALE.format(key="energy", minimum=1) + "  labels: { 9: Too high }\n",
+        SCALE.format(key="energy", minimum=1) + "  ask_follow_up: Was {previous}\n",
+        TEXT + "  ask_follow_up: No place for the words\n",
     ],
 )
 def test_mistakes_in_the_file_are_reported(tmp_path: Path, content: str) -> None:

@@ -24,6 +24,9 @@ export interface Answer {
   value: RecordValue;
   value_label: string | null;
   quote: string | null;
+  /** From the last confirmed check-in, for comparison. */
+  previous: RecordValue;
+  previous_label: string | null;
 }
 
 export interface CheckIn {
@@ -53,8 +56,12 @@ export class ApiError extends Error {
   }
 }
 
-export function startCheckIn(): Promise<CheckIn> {
-  return request("", { method: "POST" });
+export function startCheckIn(patientId: string): Promise<CheckIn> {
+  return request("", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ patient_id: patientId }),
+  });
 }
 
 export function getCheckIn(id: string): Promise<CheckIn> {

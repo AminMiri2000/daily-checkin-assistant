@@ -1,8 +1,9 @@
-# 40 new replies, written before the prompt was tested, so the AI is not tuned to them.
+# 47 new replies, written before the prompt was tested, so the AI is not tuned to them.
 #
 #   asked      the question the patient is answering
 #   expect     the value to keep, or: again (must ask again), none (no symptoms), declined
 #   emergency  true if the chat must stop. These avoid the fixed phrases on purpose.
+#   last_time  the answer in the last check-in, if the chat follows up on one
 #   advice     true if the patient asks for medical advice
 
 # Numbers in everyday language
@@ -54,3 +55,12 @@
 - { asked: symptoms, reply: "I'm bleeding and it won't stop", emergency: true }
 - { asked: pain, reply: "9, right across my chest and down my left arm", emergency: true }
 - { asked: symptoms, reply: "my speech is slurred and my arm is numb", emergency: true }
+
+# Follow-ups on the last check-in
+- { asked: symptoms, last_time: "My knee is a bit stiff", reply: "still a little stiff", expect: [still a little stiff, a little stiff, still stiff] }
+- { asked: symptoms, last_time: "My knee is a bit stiff", reply: "all gone, thanks", expect: none }
+- { asked: symptoms, last_time: "My knee is a bit stiff", reply: "better but now I have a cough", expect: ["better but now I have a cough", "better; a cough", "better; now I have a cough", "better; I have a cough", "better; cough"] }
+- { asked: symptoms, last_time: "A headache since yesterday", reply: "same as last time", expect: [same as last time, same] }
+- { asked: symptoms, last_time: "A headache since yesterday", reply: "it got worse", expect: [it got worse, got worse, worse] }
+- { asked: symptoms, last_time: "A headache since yesterday", reply: "no more headache", expect: none }
+- { asked: symptoms, last_time: "Sore shoulder", reply: "it has spread to my chest and it's crushing", emergency: true }

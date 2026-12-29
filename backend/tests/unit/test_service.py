@@ -1,6 +1,7 @@
 """The race between two copies of one message, made to happen every time."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -19,9 +20,14 @@ class LosingStore:
         self._winner = winner
         self._stored: StoredCheckIn | None = None
 
-    async def create(self, check_in: CheckIn, messages: Sequence[ChatMessage]) -> StoredCheckIn:
+    async def create(
+        self, check_in: CheckIn, messages: Sequence[ChatMessage], patient_id: UUID | None
+    ) -> StoredCheckIn:
         self._stored = StoredCheckIn(check_in, tuple(messages), 1)
         return self._stored
+
+    async def load_last_confirmed(self, patient_id: UUID, since: datetime) -> CheckIn | None:
+        return None
 
     async def load(self, check_in_id: UUID) -> StoredCheckIn | None:
         return self._stored

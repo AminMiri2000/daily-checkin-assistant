@@ -47,11 +47,18 @@ class InvalidMoveError(Exception):
     """Raised when a move does not fit the state of the check-in."""
 
 
-def start(check_in_id: UUID, questions: Sequence[Question]) -> Step:
-    """Begin a check-in with the first question."""
+def start(
+    check_in_id: UUID, questions: Sequence[Question], last_time: CheckIn | None = None
+) -> Step:
+    """Begin a check-in with the first question. ``last_time`` is an earlier check-in."""
     if not questions:
         raise ValueError("A check-in needs at least one question")
-    return _ask_next(CheckIn(id=check_in_id), questions)
+    previous = {
+        key: answer.value
+        for key, answer in (last_time.answers.items() if last_time else ())
+        if answer.value is not None
+    }
+    return _ask_next(CheckIn(id=check_in_id, previous=MappingProxyType(previous)), questions)
 
 
 def current_question(check_in: CheckIn, questions: Sequence[Question]) -> Question | None:

@@ -1,4 +1,4 @@
-import type { Answer } from "../api/checkIns";
+import type { Answer, RecordValue } from "../api/checkIns";
 
 interface Props {
   title: string;
@@ -17,9 +17,15 @@ export function AnswerTable({ title, answers, onChange }: Props) {
           <tr key={answer.question.key}>
             <th scope="row">{answer.question.label}</th>
             <td>
-              {describeValue(answer)}
+              {describeValue(answer.value, answer.value_label)}
               {answer.quote && (
                 <span className="quote">You said “{answer.quote}”</span>
+              )}
+              {answer.previous !== null && (
+                <span className="quote">
+                  Last time:{" "}
+                  {describeValue(answer.previous, answer.previous_label)}
+                </span>
               )}
             </td>
             {onChange && (
@@ -39,9 +45,7 @@ export function AnswerTable({ title, answers, onChange }: Props) {
   );
 }
 
-function describeValue({ value, value_label }: Answer): string {
+function describeValue(value: RecordValue, label: string | null): string {
   if (value === null) return "Empty";
-  return value_label
-    ? `${value} (${value_label.toLowerCase()})`
-    : String(value);
+  return label ? `${value} (${label.toLowerCase()})` : String(value);
 }

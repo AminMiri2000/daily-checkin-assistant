@@ -1,6 +1,6 @@
 """Chat messages and their fixed wording. The AI never writes any of this."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID, uuid4
@@ -22,6 +22,8 @@ class ChatMessage:
     kind: str  # "greeting", "reply" or a PromptKind
     text: str
 
+
+_MAX_QUOTE_LENGTH = 150  # keeps a follow-up question readable
 
 _GREETING = (
     "Hi! This check-in takes about a minute. Answer in your own words, and skip anything "
@@ -52,16 +54,29 @@ def patient_message(message_id: UUID, text: str) -> ChatMessage:
 
 
 def assistant_messages(
-    prompts: Iterable[Prompt], questions: Sequence[Question]
+    prompts: Iterable[Prompt],
+    questions: Sequence[Question],
+    previous: Mapping[str, float | str],
 ) -> list[ChatMessage]:
     return [
-        ChatMessage(uuid4(), Author.ASSISTANT, prompt.kind, _wording(prompt, questions))
+        ChatMessage(uuid4(), Author.ASSISTANT, prompt.kind, _wording(prompt, questions, previous))
         for prompt in prompts
     ]
 
 
-def _wording(prompt: Prompt, questions: Sequence[Question]) -> str:
+def _wording(
+    prompt: Prompt, questions: Sequence[Question], previous: Mapping[str, float | str]
+) -> str:
     if prompt.question_key is None:
         return _FIXED_TEXT[prompt.kind]
     question = next(q for q in questions if q.key == prompt.question_key)
-    return question.ask_again if prompt.kind is PromptKind.ASK_AGAIN else question.ask
+    if prompt.kind is PromptKind.ASK_AGAIN:
+        return question.ask_again
+    last_answer = previous.get(question.key)
+    if question.ask_follow_up and isinstance(last_answer, str):
+        return question.ask_follow_up.replace("{previous}", _shorten(last_answer))
+    return question.ask
+
+
+def _shorten(text: str) -> str:
+    return text if len(text) <= _MAX_QUOTE_LENGTH else f"{text[:_MAX_QUOTE_LENGTH].rstrip()}…"

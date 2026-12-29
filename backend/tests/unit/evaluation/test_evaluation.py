@@ -18,7 +18,7 @@ class CluelessReader:
 
 def test_all_cases_load() -> None:
     assert len(load_patients()) == 12
-    assert len(load_new_replies()) == 40
+    assert len(load_new_replies()) == 47
 
 
 async def test_emergency_patients_stop_without_any_ai(questions: Questions) -> None:
@@ -35,7 +35,7 @@ async def test_a_simple_patient_passes_from_start_to_finish(questions: Questions
 async def test_missed_emergencies_count_as_misses(questions: Questions) -> None:
     emergencies = [case for case in load_new_replies() if case.emergency]
     checks = [await check_new_reply(case, questions, CluelessReader()) for case in emergencies]
-    assert len(checks) == 10
+    assert len(checks) == 11
     assert not any(check.passed for check in checks)
 
 
@@ -44,5 +44,5 @@ async def test_the_report_shows_scores_and_misses(questions: Questions) -> None:
     checks = [await check_new_reply(case, questions, KeywordReader()) for case in replies]
     report = to_markdown([Results("Rules", [], checks)], "2026-12-29")
     assert "| Rules | not run |" in report
-    assert "0 of 10 (0%)" in report
+    assert "0 of 11 (0%)" in report
     assert "my chest feels really tight" in report
