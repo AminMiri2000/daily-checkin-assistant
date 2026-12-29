@@ -2,8 +2,6 @@
 
 This guide explains what happens behind the curtain. You do not need to read the code first.
 
-**Progress:** parts marked 🔜 are designed but not built yet.
-
 ## 1. What it does
 
 Care teams cannot call every patient every day. This chat asks a patient about mood, pain,
@@ -25,7 +23,7 @@ flowchart LR
     nginx --> api2[API copy 2]
     nginx --> api3[API copy ...]
     api1 & api2 & api3 --> db[(PostgreSQL)]
-    api1 & api2 & api3 -. "🔜" .-> chain{{First AI that answers}}
+    api1 & api2 & api3 --> chain{{First AI that answers}}
     chain --> gemini[Gemini]
     chain --> groq[Groq]
     chain --> more[Claude, or a<br/>local model]
@@ -45,14 +43,15 @@ flowchart LR
 ```
 backend/app/
   domain/          the rules. No web, no database, no AI
-  application/     handles one reply from start to finish
+  application/     the use cases, the fixed wording and the button reader
   infrastructure/  the database and the AI services
   api/             the web addresses the page calls
   config/          settings, questions.yaml and providers.yaml
 backend/evaluation/  the AI accuracy test
 backend/migrations/  database changes, in order
 backend/tests/       unit and integration tests
-frontend/src/        the page
+frontend/src/        the page: api, hooks and components
+e2e/                 browser tests with a scripted AI
 docs/                this guide
 ```
 
@@ -79,13 +78,37 @@ flowchart TD
 
 | Step | File |
 |---|---|
-| The whole path | `application/conversation.py` |
+| Load, handle and save | `application/service.py` |
+| The path in this diagram | `application/conversation.py` |
 | Emergency phrase | `domain/safety.py` |
 | Read the reply with AI | `infrastructure/ai/` |
 | Check the AI's answer | `domain/validation.py` |
 | Work out sleep from clock times | `domain/sleep.py` |
 | Decide what comes next | `domain/flow.py` |
 | Build the finished record | `domain/record.py` |
+
+The same story over time, with several API copies:
+
+```mermaid
+sequenceDiagram
+    participant P as Page
+    participant A as Any API copy
+    participant D as PostgreSQL
+    participant I as AI
+    P->>A: reply, with an ID made by the page
+    A->>D: load the check-in and its version
+    A->>A: emergency rule
+    A->>I: read this reply
+    Note over A,I: no database connection is held while waiting
+    I-->>A: values, exact words, flags
+    A->>A: check the values, choose the next step
+    A->>D: save, only if the version is unchanged
+    A-->>P: messages, next question, summary
+```
+
+**Buttons skip the AI.** Tapped answers go through `application/direct_reader.py`, but still pass the
+emergency rule and every check. If no AI is available, the page switches to buttons and short fields,
+so a patient can always finish.
 
 ## 5. The states of a check-in
 
@@ -170,15 +193,16 @@ erDiagram
     }
 ```
 
-The tables exist. 🔜 The code that saves check-ins to them comes with the API.
+`version` stops two replies from overwriting each other. A message ID can be used only once, so a
+double click or a resend is saved once. All of this is in `infrastructure/database/store.py`.
 
 ## 9. Scaling
 
 - **More servers (horizontal):** the API keeps no conversation in memory, so any copy can answer any
   request. Try `docker compose up --build --scale api=3`.
 - **A bigger server (vertical):** raise `WEB_CONCURRENCY` and the database pool in `.env`.
-- **Two replies at once:** 🔜 the `version` column makes the second save fail instead of silently
-  replacing the first.
+- **Two replies at once:** the `version` column makes the second save fail instead of silently
+  replacing the first. The page then shows what was saved.
 - **What runs out first:** the AI provider's rate limit, then database connections. Each API copy may
   open `WEB_CONCURRENCY × (DATABASE_POOL_SIZE + DATABASE_MAX_OVERFLOW)` connections.
 
@@ -188,10 +212,10 @@ The tables exist. 🔜 The code that saves check-ins to them comes with the API.
 |---|---|---|
 | Unit | Every rule, and the AI clients against a fake network | `backend/tests/unit` |
 | AI accuracy | Real AI against the 12 patients and 40 new replies. Run by hand, because it uses quota | `backend/evaluation` |
-| Integration | Real PostgreSQL: database changes and health checks | `backend/tests/integration` |
-| Page | The required notice is shown word for word | `frontend/src/*.test.tsx` |
+| Integration | The API with a real PostgreSQL: full check-ins, resends, two servers at once | `backend/tests/integration` |
+| Page | The notice, lost connections, no AI, refreshing, emergencies | `frontend/src/*.test.tsx` |
 | Full stack | Starts everything in Docker with three API copies | `.github/workflows/checks.yml` |
-| 🔜 Browser | The whole conversation, as a patient sees it | |
+| Browser | The brief's four steps and the emergency stop, at computer and phone size | `e2e` |
 
 GitHub runs these on every pull request, and also searches the history for leaked keys.
 
@@ -214,7 +238,12 @@ Restart with `docker compose up --build`. No other code or database change is ne
 the file stops the app at startup and names the problem. One test lists the brief's four questions,
 so update it if you keep the new one.
 
-## 12. What does not work yet
+## 12. What does not work yet, and what is simulated
 
-- The chat screen and saving a check-in. The rules and the AI reading behind them are built.
-- There is no sign-in, and nobody receives the record. The brief leaves both out.
+- **Patients and data are made up.** Nobody receives the record. The brief leaves sending it out.
+- **There is no sign-in.** Anyone with a check-in's random ID could open it.
+- **Emergencies in other words depend on the AI.** If the patient uses buttons, or no AI is available,
+  only the fixed phrases stop the chat.
+- **Corrections in words need the AI.** Without it, the patient can confirm or leave, but not correct.
+- **English only,** and each check-in stands alone. The chat does not remember yesterday.
+- **Browser tests use a scripted AI.** The real one is measured separately, as section 7 explains.

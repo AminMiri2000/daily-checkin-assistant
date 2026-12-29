@@ -15,12 +15,19 @@ cp .env.example .env      # then set a password and one AI key
 docker compose up --build
 ```
 
-Open <http://localhost:8080>.
+Open <http://localhost:8080>. It works on a phone-sized screen too.
 
 ## Test it
 
 ```bash
 docker compose --profile test run --rm --build backend-tests
+```
+
+Test the page in a real browser, with a scripted AI that needs no key:
+
+```bash
+docker compose -f docker-compose.yml -f e2e/docker-compose.yml up --build --detach
+cd e2e && npm ci && npx playwright install chromium && npm test
 ```
 
 Measure how well an AI reads replies (uses its real API):
@@ -42,4 +49,4 @@ use, and the next one in the list takes over if one fails.
 
 - **AI assistant:** Claude helped design the tool and write the code, tests and documents.
 - **Open source:** FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, React, Vite, Nginx,
-  Docker, pytest, Vitest, Ruff, mypy and Prettier.
+  Docker, pytest, Vitest, Playwright, Ruff, mypy and Prettier.

@@ -25,6 +25,7 @@ class _QuestionEntry(BaseModel):
     ai_hint: str = Field(min_length=1)
     minimum: float | None = None
     maximum: float | None = None
+    labels: dict[int, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _check_range(self) -> Self:
@@ -35,6 +36,8 @@ class _QuestionEntry(BaseModel):
             raise ValueError("a number question needs a minimum and a maximum")
         elif self.minimum >= self.maximum:
             raise ValueError("minimum must be lower than maximum")
+        elif any(not self.minimum <= value <= self.maximum for value in self.labels):
+            raise ValueError("every label needs a value inside the range")
         return self
 
 

@@ -40,8 +40,6 @@ class CheckInRow(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy API
-
 
 class MessageRow(Base):
     """One line of the chat, in order."""

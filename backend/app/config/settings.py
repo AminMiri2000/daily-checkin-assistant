@@ -1,9 +1,12 @@
 """Settings read from environment variables, so no value is fixed in the code."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.config.providers import DEFAULT_PROVIDERS_FILE
 
 
 class Settings(BaseSettings):
@@ -19,6 +22,7 @@ class Settings(BaseSettings):
     # Names from providers.yaml, separated by commas. The first is used, and the
     # others take over if it fails.
     ai_providers: str = "gemini"
+    providers_file: Path = DEFAULT_PROVIDERS_FILE
     ai_timeout_seconds: float = Field(default=20, gt=0)
     ai_max_concurrent: int = Field(default=20, ge=1)
 

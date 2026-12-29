@@ -27,6 +27,8 @@ class Question:
     ai_hint: str
     minimum: float | None = None
     maximum: float | None = None
+    # Names for scale values, such as 1 for "Very low". May be empty.
+    labels: Mapping[int, str] = field(default_factory=dict)
 
 
 class AnswerState(StrEnum):

@@ -16,6 +16,7 @@ async def handle_reply(
 
     Raises ReaderUnavailableError if no AI could read it. The check-in is unchanged then.
     """
+    flow.require_open(check_in)
     if contains_emergency_phrase(reply):
         return flow.stop_for_emergency(check_in)
 

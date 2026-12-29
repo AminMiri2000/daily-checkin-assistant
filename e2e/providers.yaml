@@ -1,0 +1,5 @@
+# Used only by the browser tests.
+- name: fake
+  api: openai
+  base_url: http://fake-ai:9000/v1
+  model: fake
