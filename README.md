@@ -64,4 +64,4 @@ A free Groq key also gives better speech recognition for the "Speak" button.
   Whisper large-v3 on Groq turns speech into text.
 - **AI assistant:** Claude helped design the tool and write the code, tests and documents.
 - **Open source:** FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, React, Vite, Nginx,
-  Docker, pytest, Vitest, Playwright, Ruff, mypy and Prettier.
+  Docker, the Atkinson Hyperlegible font, pytest, Vitest, Playwright, Ruff, mypy and Prettier.

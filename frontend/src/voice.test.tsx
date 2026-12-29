@@ -245,7 +245,7 @@ test("stops reading when switched off or when the patient speaks", () => {
   render(<ReadAloudButton messages={[message("1", "assistant", "Hi!")]} />);
   fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
   speechSynthesis.cancel.mockClear();
-  fireEvent.click(screen.getByRole("button", { name: "Stop reading aloud" }));
+  fireEvent.click(screen.getByRole("button", { name: "Stop reading" }));
   expect(speechSynthesis.cancel).toHaveBeenCalledTimes(1);
 
   renderForm();

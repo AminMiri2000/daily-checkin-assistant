@@ -123,6 +123,11 @@ backend looks for that patient's last confirmed check-in from the past seven day
 chat asks how they are today, in fixed wording around the patient's own words. Earlier values appear beside
 today's for comparison, and are never copied into the new record.
 
+**Design.** The page shows one large question at a time, and earlier messages step back. Yellow marks the
+patient's own words, and nothing else, so everyone can see what each value is based on. The font,
+Atkinson Hyperlegible, was made for readers with low vision. Light and dark mode follow the device until
+the patient chooses. All colours are at the top of `frontend/src/styles.css`.
+
 ## 5. The states of a check-in
 
 ```mermaid

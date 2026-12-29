@@ -190,7 +190,7 @@ test("shows what was saved when another reply came first", async () => {
 test("shows each value next to the patient's words", async () => {
   await startChat(SUMMARY);
   expect(screen.getByRole("row", { name: /Mood/ })).toHaveTextContent(
-    "2 (low)You said “A bit low”Last time: 1 (very low)",
+    "2 (low)You said A bit lowLast time: 1 (very low)",
   );
   expect(screen.getByRole("row", { name: /Pain/ })).toHaveTextContent("Empty");
 });
@@ -242,6 +242,17 @@ test("an emergency replaces the answer field with the 911 message", async () => 
     "tel:911",
   );
   expect(screen.queryByLabelText("Your answer")).not.toBeInTheDocument();
+});
+
+test("follows the device's colours until the patient chooses", () => {
+  render(<App />);
+  expect(document.documentElement.dataset.theme).toBe("light");
+  fireEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+
+  cleanup();
+  render(<App />);
+  expect(document.documentElement.dataset.theme).toBe("dark");
 });
 
 test("continues the same check-in after a refresh", async () => {

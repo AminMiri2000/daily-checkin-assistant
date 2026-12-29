@@ -1,5 +1,3 @@
-import { useEffect, useRef } from "react";
-
 import type { Message, Reply } from "../api/checkIns";
 
 interface Props {
@@ -9,10 +7,8 @@ interface Props {
 }
 
 export function MessageList({ messages, pending, isBusy }: Props) {
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
-  }, [messages.length, pending]);
+  // The newest question is shown large. Everything before it steps back.
+  const newest = pending ? undefined : messages.at(-1);
 
   return (
     <div className="messages" role="log" aria-label="Conversation">
@@ -20,7 +16,11 @@ export function MessageList({ messages, pending, isBusy }: Props) {
         // The 911 message has its own large panel.
         .filter((message) => message.kind !== "emergency")
         .map((message) => (
-          <p key={message.id} className={`message ${message.author}`}>
+          <p
+            key={message.id}
+            className={`message ${message.author}`}
+            data-newest={message === newest || undefined}
+          >
             <span className="visually-hidden">
               {message.author === "patient" ? "You: " : "Check-in: "}
             </span>
@@ -31,7 +31,6 @@ export function MessageList({ messages, pending, isBusy }: Props) {
       {isBusy && pending && (
         <p className="message assistant typing">Reading your answer…</p>
       )}
-      <div ref={end} />
     </div>
   );
 }
