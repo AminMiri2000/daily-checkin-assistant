@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isSpeechAvailable, transcribe } from "../api/speech";
+import { watchForSilence } from "./silence";
 import type { Speech, SpeechProblem } from "./speech";
 
 const MAX_SECONDS = 30;
@@ -58,10 +59,15 @@ export function useRecordedSpeech(onText: (text: string) => void): Speech {
 
     const recording = new MediaRecorder(microphone);
     const parts: Blob[] = [];
-    const limit = setTimeout(() => recording.stop(), MAX_SECONDS * 1000);
+    const finishRecording = () => {
+      if (recording.state === "recording") recording.stop();
+    };
+    const limit = setTimeout(finishRecording, MAX_SECONDS * 1000);
+    const stopWatching = watchForSilence(microphone, finishRecording);
     recording.ondataavailable = ({ data }) => parts.push(data);
     recording.onstop = async () => {
       clearTimeout(limit);
+      stopWatching();
       turnOff();
       if (!isCurrent()) return;
       setState("working");

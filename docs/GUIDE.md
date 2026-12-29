@@ -111,7 +111,8 @@ emergency rule and every check. If no AI is available, the page switches to butt
 so a patient can always finish. Short typed answers are then checked against the broad list of warning
 signs in `domain/safety.py`. That list can stop a harmless chat, so it is only used without AI.
 
-**Speaking and listening.** "Speak" records up to 30 seconds. The backend sends the recording to a
+**Speaking and listening.** "Speak" records until the patient is quiet for two seconds, presses Stop,
+or reaches 30 seconds. The backend sends the recording to a
 speech model (Whisper, through Groq), stores nothing, and returns the text. The page puts it in the text
 field, so the patient can fix a mishearing before sending. Without a Groq key, the browser's own, less
 accurate recognition is used. "Read aloud" uses the browser's voices. Replies still arrive as ordinary
