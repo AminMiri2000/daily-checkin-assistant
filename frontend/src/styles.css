@@ -159,6 +159,10 @@ button:disabled {
   min-width: 3.2rem;
 }
 
+input:read-only {
+  opacity: 0.55;
+}
+
 .quiet {
   color: var(--muted);
   border-style: dashed;
