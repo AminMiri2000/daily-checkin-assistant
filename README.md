@@ -40,8 +40,10 @@ docker compose run --rm --build evaluate --provider gemini
 
 | Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
 |---|---|---|---|
-| Gemini 3.5 Flash-Lite | 60 of 60 | 28 of 30 | 10 of 10 |
-| Simple rules, no AI | 52 of 60 | 16 of 30 | 0 of 10 |
+| Gemini 3.5 Flash-Lite, in each of 3 runs | 72 of 72 | 29 of 30 | 10 of 10 |
+| Simple rules, no AI | 64 of 72 | 16 of 30 | 0 of 10 |
+
+Measured on December 29, 2026, just before the chat learned to follow up on the last check-in.
 
 [Every miss](backend/evaluation/results/gemini.md) is listed, and [the guide](docs/GUIDE.md) explains the test.
 
