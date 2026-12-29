@@ -71,6 +71,12 @@ const STOPPED: CheckIn = {
   ],
 };
 
+// The speech check is its own request, and has its own tests in voice.test.tsx.
+vi.mock("./api/speech", () => ({
+  isSpeechAvailable: () => Promise.resolve(false),
+  transcribe: vi.fn(),
+}));
+
 const fetchMock = vi.fn<typeof fetch>();
 
 function answerWith(body: CheckIn, status = 200) {

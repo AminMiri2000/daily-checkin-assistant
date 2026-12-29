@@ -111,9 +111,11 @@ emergency rule and every check. If no AI is available, the page switches to butt
 so a patient can always finish. Short typed answers are then checked against the broad list of warning
 signs in `domain/safety.py`. That list can stop a harmless chat, so it is only used without AI.
 
-**Speaking and listening** happen in the browser (`frontend/src/hooks`). "Speak" puts the words in the
-text field, so the patient can fix a mishearing before sending. "Read aloud" reads each new message.
-The backend sees ordinary text, so every rule and check stays the same.
+**Speaking and listening.** "Speak" records up to 30 seconds. The backend sends the recording to a
+speech model (Whisper, through Groq), stores nothing, and returns the text. The page puts it in the text
+field, so the patient can fix a mishearing before sending. Without a Groq key, the browser's own, less
+accurate recognition is used. "Read aloud" uses the browser's voices. Replies still arrive as ordinary
+text, so every rule and check stays the same.
 
 ## 5. The states of a check-in
 
@@ -271,8 +273,8 @@ so update it if you keep the new one.
 - **Emergencies in other words depend mostly on the AI.** Without it, a list of warning signs is used,
   which is broader but understands less.
 - **Corrections in a sentence need the AI.** Without it, the patient can still tap "Change".
-- **Voice depends on the browser.** "Speak" works in Chrome, Edge and Safari, and is hidden where it
-  cannot work. Chrome sends the sound to Google to turn it into text. That is fine for made-up data, but
-  not for real patients.
+- **Voice uses outside services.** Recordings go to Groq, or to the browser maker without a Groq key. That
+  is fine for made-up data, but not for real patients. Speech can also be misheard, which is why the
+  patient checks the text before sending it.
 - **English only,** and each check-in stands alone. The chat does not remember yesterday.
 - **Browser tests use a scripted AI.** The real one is measured separately, as section 7 explains.

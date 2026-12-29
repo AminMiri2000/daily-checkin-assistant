@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     # others take over if it fails.
     ai_providers: str = "gemini"
     providers_file: Path = DEFAULT_PROVIDERS_FILE
+    # Turns speech into text. Without a key for it, the browser does this instead.
+    speech_provider: str = "groq"
     ai_timeout_seconds: float = Field(default=10, gt=0)
     ai_max_concurrent: int = Field(default=20, ge=1)
 

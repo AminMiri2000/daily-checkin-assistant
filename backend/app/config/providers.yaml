@@ -9,6 +9,7 @@
 #   model                model to use
 #   key_variable         name of the .env variable that holds the key. Never put a key here.
 #   requests_per_minute  keeps the accuracy test inside the free limits
+#   speech_model         optional model that turns speech into text, for the openai style
 #   options              extra settings sent with every request
 
 - name: gemini
@@ -25,6 +26,7 @@
   model: openai/gpt-oss-120b
   key_variable: GROQ_API_KEY
   requests_per_minute: 4 # the limit on tokens per minute is reached first
+  speech_model: whisper-large-v3
   options: { reasoning_effort: low, temperature: 0 }
 
 # Runs on your own computer: docker compose --profile local-ai up
