@@ -25,7 +25,10 @@ flowchart LR
     nginx --> api2[API copy 2]
     nginx --> api3[API copy ...]
     api1 & api2 & api3 --> db[(PostgreSQL)]
-    api1 & api2 & api3 -. "🔜" .-> ai[Claude API]
+    api1 & api2 & api3 -. "🔜" .-> chain{{First AI that answers}}
+    chain --> gemini[Gemini]
+    chain --> groq[Groq]
+    chain --> more[Claude, or a<br/>local model]
 ```
 
 | Part | Choice | Why |
@@ -42,10 +45,11 @@ flowchart LR
 ```
 backend/app/
   domain/          the rules. No web, no database, no AI
-  application/     🔜 the use cases: start, reply, correct, confirm
-  infrastructure/  the database, and 🔜 the AI provider
+  application/     handles one reply from start to finish
+  infrastructure/  the database and the AI services
   api/             the web addresses the page calls
-  config/          settings and questions.yaml
+  config/          settings, questions.yaml and providers.yaml
+backend/evaluation/  the AI accuracy test
 backend/migrations/  database changes, in order
 backend/tests/       unit and integration tests
 frontend/src/        the page
@@ -61,7 +65,7 @@ tested in milliseconds, and changing the AI provider cannot break them.
 flowchart TD
     reply([Patient sends a reply]) --> rule{Emergency phrase?<br/>checked by code}
     rule -- yes --> stop[Stop the chat.<br/>Show the fixed 911 message]
-    rule -- no --> ai["🔜 AI reads the reply:<br/>values, exact words, flags"]
+    rule -- no --> ai["AI reads the reply:<br/>values, exact words, flags"]
     ai --> flag{Emergency said<br/>in other words?}
     flag -- yes --> stop
     flag -- no --> check{Are the words really<br/>in the reply, and is the<br/>value allowed?}
@@ -75,7 +79,9 @@ flowchart TD
 
 | Step | File |
 |---|---|
+| The whole path | `application/conversation.py` |
 | Emergency phrase | `domain/safety.py` |
+| Read the reply with AI | `infrastructure/ai/` |
 | Check the AI's answer | `domain/validation.py` |
 | Work out sleep from clock times | `domain/sleep.py` |
 | Decide what comes next | `domain/flow.py` |
@@ -111,7 +117,35 @@ A stopped chat stays stopped. It keeps the answers given so far, but is never co
 | A symptom mentioned early | Kept, and symptoms are still asked | There may be more to tell |
 | "Yes, but my pain is 5" | Corrects, then shows the summary again | A correction beats a yes |
 
-## 7. The database
+## 7. The AI
+
+**Its only job** is to fill in a fixed form about one reply: which question it answers, the
+patient's exact words, the value, and two flags (possible emergency, medical question). It never
+writes a message to the patient.
+
+**What can go wrong, and what catches it**
+
+| Problem | What catches it |
+|---|---|
+| The AI invents an answer | The quoted words must be in the reply |
+| A value off the scale | Code checks the range |
+| Wrong sleep arithmetic | The AI only reports clock times. Code does the math |
+| A malformed form | It is rejected and counts as "no answer" |
+| Instructions hidden in a reply | The reply is sent as data, and the form leaves no room to act on them |
+| A believable but wrong reading | The patient checks the summary |
+| The service is down or out of quota | The next AI in the list takes over |
+
+**Choosing an AI.** `.env` holds an ordered list, such as `AI_PROVIDERS=gemini,groq`. The services
+are described in `backend/app/config/providers.yaml`. Most services copy the OpenAI-style API, so
+adding one usually means copying a block in that file. All of them get the same instructions, the same
+form and the same checks.
+
+**Measuring it.** `docker compose run --rm --build evaluate --provider gemini` plays the brief's 12
+patients through the real conversation code. It also sends 40 new replies, 10 of them emergencies in
+other words, and compares everything with a version that uses simple rules and no AI. The scores and
+every miss are saved in `backend/evaluation/results`.
+
+## 8. The database
 
 ```mermaid
 erDiagram
@@ -138,7 +172,7 @@ erDiagram
 
 The tables exist. 🔜 The code that saves check-ins to them comes with the API.
 
-## 8. Scaling
+## 9. Scaling
 
 - **More servers (horizontal):** the API keeps no conversation in memory, so any copy can answer any
   request. Try `docker compose up --build --scale api=3`.
@@ -148,20 +182,20 @@ The tables exist. 🔜 The code that saves check-ins to them comes with the API.
 - **What runs out first:** the AI provider's rate limit, then database connections. Each API copy may
   open `WEB_CONCURRENCY × (DATABASE_POOL_SIZE + DATABASE_MAX_OVERFLOW)` connections.
 
-## 9. Tests
+## 10. Tests
 
 | Level | What it covers | Where |
 |---|---|---|
-| Unit | Every rule in `domain`, including sample patients from the brief | `backend/tests/unit` |
+| Unit | Every rule, and the AI clients against a fake network | `backend/tests/unit` |
+| AI accuracy | Real AI against the 12 patients and 40 new replies. Run by hand, because it uses quota | `backend/evaluation` |
 | Integration | Real PostgreSQL: database changes and health checks | `backend/tests/integration` |
 | Page | The required notice is shown word for word | `frontend/src/*.test.tsx` |
 | Full stack | Starts everything in Docker with three API copies | `.github/workflows/checks.yml` |
 | 🔜 Browser | The whole conversation, as a patient sees it | |
-| 🔜 AI accuracy | Real AI against the 12 patients and new replies | |
 
 GitHub runs these on every pull request, and also searches the history for leaked keys.
 
-## 10. Add a question
+## 11. Add a question
 
 Open `backend/app/config/questions.yaml`, copy a block and change it:
 
@@ -180,7 +214,7 @@ Restart with `docker compose up --build`. No other code or database change is ne
 the file stops the app at startup and names the problem. One test lists the brief's four questions,
 so update it if you keep the new one.
 
-## 11. What does not work yet
+## 12. What does not work yet
 
-- The chat, the AI and saving a check-in. The rules behind them are built and tested.
+- The chat screen and saving a check-in. The rules and the AI reading behind them are built.
 - There is no sign-in, and nobody receives the record. The brief leaves both out.

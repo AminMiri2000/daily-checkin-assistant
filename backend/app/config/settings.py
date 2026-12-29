@@ -16,6 +16,16 @@ class Settings(BaseSettings):
     database_pool_size: int = Field(default=5, ge=1)
     database_max_overflow: int = Field(default=5, ge=0)
 
+    # Names from providers.yaml, separated by commas. The first is used, and the
+    # others take over if it fails.
+    ai_providers: str = "gemini"
+    ai_timeout_seconds: float = Field(default=20, gt=0)
+    ai_max_concurrent: int = Field(default=20, ge=1)
+
+    @property
+    def ai_provider_names(self) -> tuple[str, ...]:
+        return tuple(name.strip() for name in self.ai_providers.split(",") if name.strip())
+
 
 @lru_cache
 def get_settings() -> Settings:

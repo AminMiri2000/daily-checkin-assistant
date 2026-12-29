@@ -1,0 +1,27 @@
+"""Handles one patient reply from start to finish."""
+
+from collections.abc import Sequence
+
+from app.application.reader import ReadingRequest, ReplyReader
+from app.domain import flow
+from app.domain.flow import Step
+from app.domain.models import CheckIn, CheckInStatus, Question
+from app.domain.safety import contains_emergency_phrase
+
+
+async def handle_reply(
+    check_in: CheckIn, questions: Sequence[Question], reply: str, reader: ReplyReader
+) -> Step:
+    """Apply the emergency rule, then let the AI read the reply, then apply the rules.
+
+    Raises ReaderUnavailableError if no AI could read it. The check-in is unchanged then.
+    """
+    if contains_emergency_phrase(reply):
+        return flow.stop_for_emergency(check_in)
+
+    current = flow.current_question(check_in, questions)
+    understanding = await reader.read(ReadingRequest(reply, questions, check_in, current))
+
+    if check_in.status is CheckInStatus.AWAITING_CONFIRMATION:
+        return flow.apply_summary_reply(check_in, questions, reply, understanding)
+    return flow.apply_reply(check_in, questions, reply, understanding)
