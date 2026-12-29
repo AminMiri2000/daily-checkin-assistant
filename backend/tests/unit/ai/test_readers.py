@@ -32,7 +32,7 @@ READING = json.dumps(
             }
         ],
         "possible_emergency": False,
-        "asks_medical_advice": True,
+        "medical_questions": ["Is that enough?"],
         "summary_response": "unclear",
     }
 )
@@ -100,7 +100,7 @@ async def test_translates_the_reading(
     window = SleepWindow("23:00", "06:30", 0)
     expected = Finding("sleep_hours", Outcome.ANSWERED, "11 to 6:30", sleep_window=window)
     assert understanding.findings == (expected,)
-    assert understanding.asks_medical_advice
+    assert understanding.medical_questions == ("Is that enough?",)
     assert not understanding.possible_emergency
     assert network.sent["model"] == "some-model"
     assert "From 11 to 6:30." in json.dumps(network.sent["messages"])

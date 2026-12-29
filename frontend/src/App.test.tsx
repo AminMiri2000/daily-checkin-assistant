@@ -1,8 +1,24 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { CheckIn } from "./api/checkIns";
+import type { CheckIn, Question } from "./api/checkIns";
 import { App } from "./App";
+
+const MOOD: Question = {
+  key: "mood",
+  kind: "scale",
+  label: "Mood",
+  choices: [
+    { value: 1, label: "Very low" },
+    { value: 2, label: "Low" },
+  ],
+};
+const PAIN: Question = {
+  key: "pain",
+  kind: "scale",
+  label: "Pain",
+  choices: [{ value: 5, label: "5" }],
+};
 
 const ASKING: CheckIn = {
   id: "check-in-1",
@@ -15,16 +31,9 @@ const ASKING: CheckIn = {
       text: "How is your mood today?",
     },
   ],
-  current_question: {
-    key: "mood",
-    kind: "scale",
-    label: "Mood",
-    choices: [
-      { value: 1, label: "Very low" },
-      { value: 2, label: "Low" },
-    ],
-  },
+  current_question: MOOD,
   answers: [],
+  care_team_questions: [],
   record: {},
 };
 
@@ -34,20 +43,23 @@ const SUMMARY: CheckIn = {
   current_question: null,
   answers: [
     {
-      key: "mood",
-      label: "Mood",
+      question: MOOD,
       value: 2,
       value_label: "Low",
       quote: "A bit low",
     },
     {
-      key: "pain",
-      label: "Pain",
+      question: PAIN,
       value: null,
       value_label: null,
       quote: null,
     },
   ],
+};
+
+const WITH_QUESTION: CheckIn = {
+  ...SUMMARY,
+  care_team_questions: ["Is it from the new cream?"],
 };
 
 const STOPPED: CheckIn = {
@@ -160,9 +172,48 @@ test("shows what was saved when another reply came first", async () => {
 test("shows each value next to the patient's words", async () => {
   await startChat(SUMMARY);
   expect(screen.getByRole("row", { name: /Mood/ })).toHaveTextContent(
-    "2 (low)“A bit low”",
+    "2 (low)You said “A bit low”",
   );
   expect(screen.getByRole("row", { name: /Pain/ })).toHaveTextContent("Empty");
+});
+
+test("changes one answer by tapping", async () => {
+  await startChat(SUMMARY);
+  fireEvent.click(screen.getByRole("button", { name: "Change Pain" }));
+  answerWith({
+    ...SUMMARY,
+    messages: [...SUMMARY.messages, ...STOPPED.messages],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "5" }));
+
+  await screen.findByText("Your summary");
+  expect(sentReply(1)).toMatchObject({
+    text: "5",
+    mode: "direct",
+    change_key: "pain",
+  });
+});
+
+test("goes back to the summary without changing anything", async () => {
+  await startChat(SUMMARY);
+  fireEvent.click(screen.getByRole("button", { name: "Change Pain" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to the summary" }));
+  expect(screen.getByText("Your summary")).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("shows medical questions in the summary and beside the record", async () => {
+  await startChat(WITH_QUESTION);
+  expect(
+    screen.getByRole("region", { name: "You also asked" }),
+  ).toHaveTextContent("Is it from the new cream?");
+
+  answerWith({ ...WITH_QUESTION, status: "confirmed" });
+  fireEvent.click(screen.getByRole("button", { name: "Yes, this is right" }));
+  await screen.findByRole("heading", { name: "Finished record" });
+  expect(
+    screen.getByRole("region", { name: "You also asked" }),
+  ).toHaveTextContent("Is it from the new cream?");
 });
 
 test("an emergency replaces the answer field with the 911 message", async () => {

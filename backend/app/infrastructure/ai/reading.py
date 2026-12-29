@@ -37,13 +37,13 @@ class AiFinding(_StrictModel):
 class AiReading(_StrictModel):
     findings: list[AiFinding]
     possible_emergency: bool
-    asks_medical_advice: bool
+    medical_questions: list[str]
     summary_response: SummaryResponse
 
     def to_domain(self) -> ReplyUnderstanding:
         return ReplyUnderstanding(
             findings=tuple(finding.to_domain() for finding in self.findings),
             possible_emergency=self.possible_emergency,
-            asks_medical_advice=self.asks_medical_advice,
+            medical_questions=tuple(self.medical_questions),
             summary_response=self.summary_response,
         )

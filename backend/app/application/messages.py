@@ -30,7 +30,8 @@ _GREETING = (
 
 _FIXED_TEXT = {
     PromptKind.MEDICAL_ADVICE: (
-        "I can't give medical advice. Please ask your care team about that."
+        "I can't give medical advice. I have added your question to your record. Please also "
+        "ask your care team directly, because nobody is monitoring this chat."
     ),
     PromptKind.SUMMARY: "Thank you. Here is what I noted. Is this summary right?",
     PromptKind.CORRECTION_HELP: (

@@ -32,6 +32,7 @@ class CheckInRow(Base):
     # JSON, so adding a question to questions.yaml needs no database change.
     answers: Mapped[dict[str, Any]] = mapped_column(JSONB)
     asked_again: Mapped[list[str]] = mapped_column(JSONB)
+    care_team_questions: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
     # Goes up by one on every save. If two servers handle the same check-in at once,
     # the second save fails instead of silently overwriting the first.
     version: Mapped[int] = mapped_column()

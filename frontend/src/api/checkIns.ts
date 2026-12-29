@@ -20,8 +20,7 @@ export interface Question {
 export type RecordValue = string | number | null;
 
 export interface Answer {
-  key: string;
-  label: string;
+  question: Question;
   value: RecordValue;
   value_label: string | null;
   quote: string | null;
@@ -33,6 +32,7 @@ export interface CheckIn {
   messages: Message[];
   current_question: Question | null;
   answers: Answer[];
+  care_team_questions: string[];
   record: Record<string, RecordValue>;
 }
 
@@ -43,6 +43,8 @@ export interface Reply {
   id: string;
   text: string;
   mode: ReplyMode;
+  /** Names the answer to change, when the patient changes one at the summary. */
+  change_key?: string;
 }
 
 export class ApiError extends Error {

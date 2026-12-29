@@ -3,11 +3,12 @@ import type { Question } from "../api/checkIns";
 interface Props {
   question: Question;
   isBusy: boolean;
+  skipLabel: string;
   onAnswer: (text: string) => void;
 }
 
 /** Large buttons, for people who would rather tap than type. */
-export function QuickAnswers({ question, isBusy, onAnswer }: Props) {
+export function QuickAnswers({ question, isBusy, skipLabel, onAnswer }: Props) {
   return (
     <div
       className="quick-answers"
@@ -33,7 +34,7 @@ export function QuickAnswers({ question, isBusy, onAnswer }: Props) {
         disabled={isBusy}
         onClick={() => onAnswer("Skip")}
       >
-        Skip
+        {skipLabel}
       </button>
     </div>
   );

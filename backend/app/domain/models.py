@@ -78,3 +78,5 @@ class CheckIn:
     status: CheckInStatus = CheckInStatus.IN_PROGRESS
     answers: Mapping[str, Answer] = field(default_factory=_no_answers)
     asked_again: frozenset[str] = frozenset()
+    # Medical questions the patient asked. The chat never answers them, but keeps them.
+    care_team_questions: tuple[str, ...] = ()

@@ -1,5 +1,6 @@
 import type { CheckIn } from "../api/checkIns";
 import { AnswerTable } from "./AnswerTable";
+import { CareTeamQuestions } from "./CareTeamQuestions";
 
 interface Props {
   checkIn: CheckIn;
@@ -13,6 +14,10 @@ export function RecordCard({ checkIn, onLeave }: Props) {
     <section className="card">
       <h2>{isConfirmed ? "Finished record" : "Record, not confirmed"}</h2>
       <AnswerTable title="Checked answers" answers={checkIn.answers} />
+      <CareTeamQuestions
+        title="You also asked"
+        questions={checkIn.care_team_questions}
+      />
       <details open={isConfirmed}>
         <summary>Record for the care team</summary>
         <pre>{JSON.stringify(checkIn.record, null, 2)}</pre>

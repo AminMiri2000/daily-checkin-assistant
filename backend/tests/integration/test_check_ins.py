@@ -39,7 +39,8 @@ SCRIPT = {
     "3.": number("pain", 3, "3"),
     "7 hours.": number("sleep_hours", 7, "7 hours"),
     "A rash on my arm. Is it from the new cream?": ReplyUnderstanding(
-        (Finding("symptoms", Outcome.ANSWERED, "A rash on my arm"),), asks_medical_advice=True
+        (Finding("symptoms", Outcome.ANSWERED, "A rash on my arm"),),
+        medical_questions=("Is it from the new cream?",),
     ),
     "No, my pain is 5, not 3.": number(
         "pain", 5, "my pain is 5", summary_response=SummaryResponse.CORRECTS
@@ -96,6 +97,7 @@ def test_a_full_check_in_with_a_correction(client: TestClient) -> None:
     mood = summary["answers"][0]
     assert (mood["value"], mood["value_label"], mood["quote"]) == (2, "Low", "A bit low")
     assert summary["record"]["confirmed"] is None
+    assert summary["care_team_questions"] == ["Is it from the new cream?"]
 
     corrected = send(client, check_in, "No, my pain is 5, not 3.").json()
     assert corrected["status"] == "awaiting_confirmation"
@@ -135,6 +137,47 @@ def test_buttons_finish_a_check_in_without_any_ai(
         "confirmed": "Yes",
     }
     assert reader.replies == []
+
+
+def at_summary(client: TestClient) -> str:
+    check_in = start(client)
+    for tapped in ("4", "3", "7", "None"):
+        send(client, check_in, tapped, "direct")
+    return check_in
+
+
+def test_one_answer_can_be_changed_by_tapping(client: TestClient, reader: ScriptedReader) -> None:
+    check_in = at_summary(client)
+    changed = send(client, check_in, "6", "direct", change_key="pain").json()
+    assert changed["record"]["pain"] == 6
+    assert changed["status"] == "awaiting_confirmation"
+    assert [m["text"] for m in changed["messages"][-2:-1]] == ["Pain: 6"]
+    assert changed["messages"][-1]["kind"] == "summary"
+
+    emptied = send(client, check_in, "Skip", "direct", change_key="pain").json()
+    assert emptied["record"]["pain"] is None
+    assert reader.replies == []
+
+
+def test_changing_to_the_same_value_shows_the_summary_again(client: TestClient) -> None:
+    same = send(client, at_summary(client), "3", "direct", change_key="pain").json()
+    assert same["messages"][-1]["kind"] == "summary"
+    assert same["status"] == "awaiting_confirmation"
+
+
+def test_a_changed_answer_is_still_checked(client: TestClient) -> None:
+    check_in = at_summary(client)
+    refused = send(client, check_in, "30", "direct", change_key="sleep_hours").json()
+    assert refused["record"]["sleep_hours"] == 7
+    stopped = send(client, check_in, "chest pain", "direct", change_key="symptoms").json()
+    assert stopped["status"] == "stopped_emergency"
+
+
+def test_answers_can_only_be_changed_at_the_summary(client: TestClient) -> None:
+    check_in = start(client)
+    assert send(client, check_in, "4", "direct", change_key="mood").status_code == 409
+    unknown = send(client, at_summary(client), "4", "direct", change_key="nonsense")
+    assert unknown.status_code == 409
 
 
 @pytest.mark.parametrize("reply", ["I cant breathe", "My chest feels tight"])

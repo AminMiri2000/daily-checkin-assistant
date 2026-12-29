@@ -12,6 +12,7 @@ from types import MappingProxyType
 from uuid import UUID
 
 from app.domain.models import Answer, AnswerState, CheckIn, CheckInStatus, Question, QuestionKind
+from app.domain.text import find_quote
 from app.domain.understanding import ReplyUnderstanding, SummaryResponse
 from app.domain.validation import validate_finding
 
@@ -90,7 +91,8 @@ def apply_reply(
         raise InvalidMoveError("There is no question left to answer")
 
     found = _valid_answers(questions, reply, understanding)
-    updated = _record(check_in, questions, question, found)
+    updated = _keep_medical_questions(check_in, reply, understanding)
+    updated = _record(updated, questions, question, found)
     advice = _advice_prompt(understanding)
 
     if question.key in found:
@@ -118,6 +120,7 @@ def apply_summary_reply(
     if understanding.possible_emergency:
         return stop_for_emergency(check_in)
 
+    check_in = _keep_medical_questions(check_in, reply, understanding)
     advice = _advice_prompt(understanding)
     valid = _valid_answers(questions, reply, understanding)
     changes = {key: new for key, new in valid.items() if _changes_value(check_in, key, new)}
@@ -132,6 +135,8 @@ def apply_summary_reply(
     all_understood = len(valid) == len({f.question_key for f in understanding.findings})
     if understanding.summary_response is SummaryResponse.AGREES and all_understood:
         return _with_first(advice, confirm(check_in))
+    if understanding.findings and all_understood:
+        return Step(check_in, (*advice, Prompt(PromptKind.SUMMARY)))  # changed to the same value
     return Step(check_in, (*advice, Prompt(PromptKind.CORRECTION_HELP)))
 
 
@@ -234,8 +239,23 @@ def _changes_value(check_in: CheckIn, key: str, new: Answer) -> bool:
     return previous is None or previous.value != new.value
 
 
+def _keep_medical_questions(
+    check_in: CheckIn, reply: str, understanding: ReplyUnderstanding
+) -> CheckIn:
+    """Save new medical questions in the patient's own words.
+
+    If the AI did not copy a question exactly, the whole reply is kept, so it is not lost.
+    """
+    kept = list(check_in.care_team_questions)
+    for question in understanding.medical_questions:
+        words = find_quote(question, reply) or reply
+        if words not in kept:
+            kept.append(words)
+    return replace(check_in, care_team_questions=tuple(kept))
+
+
 def _advice_prompt(understanding: ReplyUnderstanding) -> tuple[Prompt, ...]:
-    if understanding.asks_medical_advice:
+    if understanding.medical_questions:
         return (Prompt(PromptKind.MEDICAL_ADVICE),)
     return ()
 

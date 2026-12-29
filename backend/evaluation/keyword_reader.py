@@ -25,6 +25,7 @@ _MOOD_WORDS = {
 _NUMBER = re.compile(rf"\d+(?:\.\d+)?|\b(?:{'|'.join(_NUMBER_WORDS)})\b", re.IGNORECASE)
 _REFUSAL = re.compile(r"rather not|skip|don.t want", re.IGNORECASE)
 _NOTHING = re.compile(r"^\s*(no|none|nothing)\b", re.IGNORECASE)
+_QUESTION = re.compile(r"[^.!?]+\?")
 _YES = re.compile(r"^\s*(yes|yep|yeah|correct)\b", re.IGNORECASE)
 
 
@@ -33,7 +34,8 @@ class KeywordReader:
         if request.current is None:
             return _read_summary_reply(request)
         finding = _read_answer(request.current, request.reply)
-        return ReplyUnderstanding((finding,) if finding else ())
+        questions = tuple(match.strip() for match in _QUESTION.findall(request.reply))
+        return ReplyUnderstanding((finding,) if finding else (), medical_questions=questions)
 
 
 def _read_answer(question: Question, reply: str) -> Finding | None:

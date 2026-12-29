@@ -46,18 +46,29 @@ class CheckInService:
         return stored
 
     async def reply(
-        self, check_in_id: UUID, message_id: UUID, text: str, mode: ReplyMode
+        self,
+        check_in_id: UUID,
+        message_id: UUID,
+        text: str,
+        mode: ReplyMode,
+        change_key: str | None = None,
     ) -> StoredCheckIn:
-        """Handle one reply. Sending the same message twice has no further effect."""
+        """Handle one reply. Sending the same message twice has no further effect.
+
+        ``change_key`` names the answer the patient chose to change at the summary.
+        """
+        change = self._question(change_key) if change_key else None
         stored = await self.get(check_in_id)
         if _contains(stored, message_id):
             return stored
 
         # The AI can take seconds. No database connection is held while waiting.
-        step = await handle_reply(stored.check_in, self._questions, text, self._readers[mode])
+        step = await handle_reply(
+            stored.check_in, self._questions, text, self._readers[mode], change
+        )
 
         new = [
-            patient_message(message_id, text),
+            patient_message(message_id, f"{change.label}: {text}" if change else text),
             *assistant_messages(step.prompts, self._questions),
         ]
         try:
@@ -68,6 +79,12 @@ class CheckInService:
             if _contains(latest, message_id):
                 return latest
             raise
+
+    def _question(self, key: str) -> Question:
+        for question in self._questions:
+            if question.key == key:
+                return question
+        raise flow.InvalidMoveError(f"There is no question '{key}'")
 
 
 def _contains(stored: StoredCheckIn, message_id: UUID) -> bool:

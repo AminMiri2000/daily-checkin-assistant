@@ -3,28 +3,35 @@ import type { Answer } from "../api/checkIns";
 interface Props {
   title: string;
   answers: Answer[];
+  /** If given, every line gets a "Change" button. */
+  onChange?: (questionKey: string) => void;
 }
 
 /** Each value next to the patient's own words, so a wrong reading is easy to spot. */
-export function AnswerTable({ title, answers }: Props) {
+export function AnswerTable({ title, answers, onChange }: Props) {
   return (
     <table className="answers">
       <caption>{title}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Topic</th>
-          <th scope="col">Noted</th>
-          <th scope="col">You said</th>
-        </tr>
-      </thead>
       <tbody>
         {answers.map((answer) => (
-          <tr key={answer.key}>
-            <th scope="row">{answer.label}</th>
-            <td>{describeValue(answer)}</td>
-            <td className="quote">
-              {answer.quote ? `“${answer.quote}”` : "–"}
+          <tr key={answer.question.key}>
+            <th scope="row">{answer.question.label}</th>
+            <td>
+              {describeValue(answer)}
+              {answer.quote && (
+                <span className="quote">You said “{answer.quote}”</span>
+              )}
             </td>
+            {onChange && (
+              <td className="change">
+                <button
+                  aria-label={`Change ${answer.question.label}`}
+                  onClick={() => onChange(answer.question.key)}
+                >
+                  Change
+                </button>
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
