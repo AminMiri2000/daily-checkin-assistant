@@ -169,8 +169,35 @@ button:disabled {
   gap: 0.5rem;
 }
 
+.reply-form {
+  flex-wrap: wrap;
+}
+
+.reply-form button {
+  flex: 1 0 auto;
+  padding-inline: 0.9rem;
+}
+
+.microphone.on {
+  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.dictation-problem {
+  flex-basis: 100%;
+  font-size: 1rem;
+}
+
+.read-aloud {
+  justify-self: end;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.9rem;
+  font-size: 1rem;
+}
+
 .reply-form input {
-  flex: 1;
+  flex: 1 1 14rem; /* on a phone, the field gets its own line */
   min-width: 0;
 }
 

@@ -3,6 +3,7 @@ import type { Problem } from "../hooks/useCheckIn";
 import { AnswerInput } from "./AnswerInput";
 import { EmergencyPanel } from "./EmergencyPanel";
 import { MessageList } from "./MessageList";
+import { ReadAloudButton } from "./ReadAloudButton";
 import { RecordCard } from "./RecordCard";
 import { SummaryCard } from "./SummaryCard";
 
@@ -24,6 +25,7 @@ export function Chat(props: Props) {
   return (
     <>
       {emergency && <EmergencyPanel text={emergency.text} />}
+      <ReadAloudButton messages={checkIn.messages} />
       <MessageList
         messages={checkIn.messages}
         pending={pending}
