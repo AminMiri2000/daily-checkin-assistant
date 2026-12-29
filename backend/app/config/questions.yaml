@@ -1,0 +1,44 @@
+# The questions the chat asks, in this order.
+#
+# To add a question, copy a block and change it. No code changes are needed.
+#   key        name of the field in the record
+#   kind       scale (whole number), hours (number) or text (the patient's words)
+#   label      short name shown in the summary
+#   ask        first wording
+#   ask_again  wording after an unclear answer
+#   ai_hint    tells the AI how to read an answer
+#   minimum, maximum   allowed range, for scale and hours only
+
+- key: mood
+  kind: scale
+  label: Mood
+  ask: How is your mood today?
+  ask_again: "I didn't quite get that. Is your mood very low, low, okay, good or very good?"
+  ai_hint: "1 very low, 2 low, 3 okay, 4 good, 5 very good"
+  minimum: 1
+  maximum: 5
+
+- key: pain
+  kind: scale
+  label: Pain
+  ask: How bad is your pain, from 0 (none) to 10 (worst)?
+  ask_again: "Could you give me one whole number for your pain, from 0 (none) to 10 (worst)?"
+  ai_hint: "0 is no pain and 10 is the worst. Only use a number the patient gives."
+  minimum: 0
+  maximum: 10
+
+- key: sleep_hours
+  kind: hours
+  label: Sleep (hours)
+  ask: How long did you sleep last night?
+  ask_again: "About how many hours did you sleep? A rough number is fine."
+  ai_hint: "Hours slept. If the patient gives clock times, report the times."
+  minimum: 0
+  maximum: 24
+
+- key: symptoms
+  kind: text
+  label: Symptoms
+  ask: Do you have any symptoms today?
+  ask_again: "Could you tell me about any symptoms in a few words? If you have none, say none."
+  ai_hint: "Copy the patient's own words about symptoms. Leave out questions and medicine."
