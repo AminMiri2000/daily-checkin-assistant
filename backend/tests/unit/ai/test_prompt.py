@@ -17,6 +17,17 @@ def test_the_reply_is_sent_as_data(questions: tuple[Question, ...]) -> None:
     assert json.loads(user_prompt(request)) == {"question_being_asked": "mood", "reply": reply}
 
 
+def test_the_last_answer_is_given_only_for_its_own_question(
+    questions: tuple[Question, ...], by_key: dict[str, Question]
+) -> None:
+    check_in = CheckIn(uuid4(), previous={"symptoms": "Stiff knee", "pain": 3})
+    asked = ReadingRequest("Better", questions, check_in, by_key["symptoms"])
+    assert json.loads(user_prompt(asked))["answer_last_time"] == "Stiff knee"
+    for key in ("mood", "pain"):
+        other = ReadingRequest("Better", questions, check_in, by_key[key])
+        assert "answer_last_time" not in json.loads(user_prompt(other))
+
+
 def test_summary_values_are_included_for_corrections(questions: tuple[Question, ...]) -> None:
     check_in = CheckIn(uuid4(), answers={"pain": Answer(AnswerState.ANSWERED, 3, "3")})
     sent = json.loads(user_prompt(ReadingRequest("No", questions, check_in, None)))

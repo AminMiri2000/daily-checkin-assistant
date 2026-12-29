@@ -2,6 +2,7 @@ import { Chat } from "./components/Chat";
 import { ProblemNotice } from "./components/ProblemNotice";
 import { PrototypeNotice } from "./components/PrototypeNotice";
 import { StartScreen } from "./components/StartScreen";
+import { readPatientId } from "./hooks/savedPatient";
 import { useCheckIn } from "./hooks/useCheckIn";
 
 export function App() {
@@ -22,7 +23,11 @@ export function App() {
             onLeave={leave}
           />
         ) : (
-          <StartScreen isBusy={isBusy} onStart={start} />
+          <StartScreen
+            isBusy={isBusy}
+            isReturning={readPatientId() !== null}
+            onStart={start}
+          />
         )}
         {problem && (
           <ProblemNotice problem={problem} isBusy={isBusy} onRetry={retry} />

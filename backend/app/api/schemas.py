@@ -16,6 +16,11 @@ from app.domain.record import RecordValue, build_record
 MAX_REPLY_LENGTH = 1000
 
 
+class StartRequest(BaseModel):
+    # A random ID the page keeps, so the next check-in can follow up on this one.
+    patient_id: UUID | None = None
+
+
 class ReplyRequest(BaseModel):
     # Made by the page, so sending the same reply again is harmless.
     id: UUID
@@ -53,6 +58,8 @@ class AnswerResponse(BaseModel):
     value: RecordValue
     value_label: str | None
     quote: str | None
+    previous: RecordValue  # from the last confirmed check-in, for comparison
+    previous_label: str | None
 
 
 class CheckInResponse(BaseModel):
@@ -99,9 +106,16 @@ def _question(question: Question) -> QuestionResponse:
 
 def _answer(stored: StoredCheckIn, question: Question, value: RecordValue) -> AnswerResponse:
     answer = stored.check_in.answers.get(question.key)
+    previous = stored.check_in.previous.get(question.key)
     return AnswerResponse(
         question=_question(question),
         value=value,
-        value_label=question.labels.get(value) if isinstance(value, int) else None,
+        value_label=_label(question, value),
         quote=answer.quote if answer else None,
+        previous=previous,
+        previous_label=_label(question, previous),
     )
+
+
+def _label(question: Question, value: RecordValue) -> str | None:
+    return question.labels.get(int(value)) if isinstance(value, int | float) else None

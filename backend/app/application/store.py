@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -17,7 +18,13 @@ class StoredCheckIn:
 
 
 class CheckInStore(Protocol):
-    async def create(self, check_in: CheckIn, messages: Sequence[ChatMessage]) -> StoredCheckIn: ...
+    async def create(
+        self, check_in: CheckIn, messages: Sequence[ChatMessage], patient_id: UUID | None
+    ) -> StoredCheckIn: ...
+
+    async def load_last_confirmed(self, patient_id: UUID, since: datetime) -> CheckIn | None:
+        """Return the patient's newest confirmed check-in started after ``since``."""
+        ...
 
     async def load(self, check_in_id: UUID) -> StoredCheckIn | None: ...
 

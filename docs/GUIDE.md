@@ -118,6 +118,11 @@ field, so the patient can fix a mishearing before sending. Without a Groq key, t
 accurate recognition is used. "Read aloud" uses the browser's voices. Replies still arrive as ordinary
 text, so every rule and check stays the same.
 
+**Remembering last time.** The page keeps a random patient ID in the browser. When a check-in starts, the
+backend looks for that patient's last confirmed check-in from the past seven days. If it had symptoms, the
+chat asks how they are today, in fixed wording around the patient's own words. Earlier values appear beside
+today's for comparison, and are never copied into the new record.
+
 ## 5. The states of a check-in
 
 ```mermaid
@@ -175,25 +180,25 @@ adding one usually means copying a block in that file. All of them get the same 
 form and the same checks.
 
 **Measuring it.** `docker compose run --rm --build evaluate --provider gemini` plays the brief's 12
-patients through the real conversation code. It also sends 40 new replies, 10 of them emergencies in
+patients through the real conversation code. It also sends 47 new replies, 11 of them emergencies in
 other words, and compares everything with a version that uses simple rules and no AI. The scores and
 every miss are saved in `backend/evaluation/results`.
 
 Add `--runs 3` to repeat the test and see how consistent the AI is.
 
-Results on December 29, 2026, before the test also checked medical questions (section 6):
+Results on December 29, 2026, before follow-ups on the last check-in and their seven replies were added:
 
 | Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
 |---|---|---|---|
-| Gemini 3.5 Flash-Lite | 60 of 60 | 28 of 30 | 10 of 10 |
-| Simple rules, no AI | 52 of 60 | 16 of 30 | 0 of 10 |
+| Gemini 3.5 Flash-Lite, in each of 3 runs | 72 of 72 | 29 of 30 | 10 of 10 |
+| Simple rules, no AI | 64 of 72 | 16 of 30 | 0 of 10 |
 
-None of the 30 everyday replies stopped the chat by mistake. The two misses were "meh, so-so", read as
-low instead of okay, and "breathless with laughter at a film", kept as a symptom. The patient would see
-both in the summary and could correct them. We did not adjust the instructions afterwards, because then
-these replies would no longer be a fair test.
+All three runs gave the same result. None of the 30 everyday replies stopped the chat by mistake. The one
+miss was "breathless with laughter at a film", kept as a symptom. The patient would see it in the summary
+and could correct it. An earlier version also read "meh, so-so" as low instead of okay. We did not adjust
+the instructions to fix these replies, because then they would no longer be a fair test.
 
-This is one run on a small set of made-up replies, written by the same people who built the tool. It
+This is a small set of made-up replies, written by the same people who built the tool. It
 shows that the approach works, not that it is safe for real patients.
 
 ## 8. The database
@@ -203,10 +208,12 @@ erDiagram
     check_ins ||--o{ messages : has
     check_ins {
         uuid id PK
+        uuid patient_id "random, from the browser"
         text status
         jsonb answers "one entry per question"
         jsonb asked_again
         jsonb care_team_questions "medical questions, never answered"
+        jsonb previous "last confirmed answers"
         int version "stops lost updates"
         timestamptz created_at
         timestamptz updated_at
@@ -277,5 +284,7 @@ so update it if you keep the new one.
 - **Voice uses outside services.** Recordings go to Groq, or to the browser maker without a Groq key. That
   is fine for made-up data, but not for real patients. Speech can also be misheard, which is why the
   patient checks the text before sending it.
-- **English only,** and each check-in stands alone. The chat does not remember yesterday.
+- **English only.**
+- **Memory is simple.** It covers the last confirmed check-in, on the same browser, for seven days. It
+  shows earlier values but does not judge whether the patient got worse.
 - **Browser tests use a scripted AI.** The real one is measured separately, as section 7 explains.

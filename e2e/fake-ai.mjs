@@ -40,6 +40,7 @@ const READINGS = {
   "No, my pain is 5.": reading([finding("pain", "my pain is 5", 5)], {
     summary_response: "corrects",
   }),
+  "Better, but still itchy": reading([finding("symptoms", "still itchy")]),
   "My chest feels tight": reading([], { possible_emergency: true }),
 };
 

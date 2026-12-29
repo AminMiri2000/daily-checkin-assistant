@@ -96,6 +96,34 @@ test("buttons work without any AI", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Finished record" })).toBeVisible();
 });
 
+test("the next check-in follows up on the last one", async ({ page }) => {
+  await start(page);
+  for (const button of ["Good", "3", "Skip"]) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+  }
+  await write(page, "A rash on my arm. Is it from the new cream?");
+  await page.getByRole("button", { name: "Yes, this is right" }).click();
+  await page.getByRole("button", { name: "Start a new check-in" }).click();
+
+  await page.getByRole("button", { name: "Start my check-in" }).click();
+  for (const button of ["Low", "6", "Skip"]) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+  }
+  await expect(conversation(page)).toContainText("Last time you mentioned: “A rash on my arm”");
+  await write(page, "Better, but still itchy");
+  await expect(row(page, "Pain")).toContainText("Last time: 3");
+  await expect(row(page, "Symptoms")).toContainText("still itchy");
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Yes, this is right" }).click();
+  await page.getByRole("button", { name: "Start a new check-in" }).click();
+
+  await page.getByRole("button", { name: "I'm someone else" }).click();
+  await page.getByRole("button", { name: "Low", exact: true }).click();
+  await page.getByRole("button", { name: "6", exact: true }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(conversation(page)).toContainText("Do you have any symptoms today?");
+});
+
 test("an answer can be spoken, checked and sent", async ({ page }) => {
   await start(page);
   await page.getByRole("button", { name: "Speak" }).click();

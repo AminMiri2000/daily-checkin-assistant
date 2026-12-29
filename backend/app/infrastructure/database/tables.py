@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, MetaData, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Index, MetaData, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -26,13 +26,18 @@ class CheckInRow(Base):
     """Current state of one conversation."""
 
     __tablename__ = "check_ins"
+    # Makes finding a patient's last check-in fast, however many there are.
+    __table_args__ = (Index("ix_check_ins_patient_id_created_at", "patient_id", "created_at"),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
+    # A random ID kept in the patient's browser. It holds no personal details.
+    patient_id: Mapped[UUID | None]
     status: Mapped[str] = mapped_column(Text)
     # JSON, so adding a question to questions.yaml needs no database change.
     answers: Mapped[dict[str, Any]] = mapped_column(JSONB)
     asked_again: Mapped[list[str]] = mapped_column(JSONB)
     care_team_questions: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
+    previous: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
     # Goes up by one on every save. If two servers handle the same check-in at once,
     # the second save fails instead of silently overwriting the first.
     version: Mapped[int] = mapped_column()

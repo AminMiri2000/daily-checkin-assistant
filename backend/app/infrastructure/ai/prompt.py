@@ -31,6 +31,9 @@ Findings
 - For sleep given as clock times, fill in "asleep_at" and "awake_at" as 24-hour HH:MM, and
   "minutes_awake" for time awake during the night. Leave "number" null. Bedtimes are normally in
   the evening and wake-up times in the morning. Otherwise these three fields are null.
+- If the input has "answer_last_time", the chat asked how that is today. A reply such as "better",
+  "still the same" or "worse" is answered: quote those words. If the patient says it is gone and
+  mentions nothing else, use nothing_to_report. Never report the earlier answer itself.
 - For text questions, quote the patient's words that describe the symptom, including where and
   since when. Leave out greetings, questions and talk about medicine. Give each separate symptom
   its own finding.
@@ -60,6 +63,9 @@ def user_prompt(request: ReadingRequest) -> str:
     context: dict[str, object] = {}
     if request.current is not None:
         context["question_being_asked"] = request.current.key
+        last_time = request.check_in.previous.get(request.current.key)
+        if isinstance(last_time, str):
+            context["answer_last_time"] = last_time
     else:
         context["patient_is_replying_to_this_summary"] = {
             question.key: answer.value if answer else None

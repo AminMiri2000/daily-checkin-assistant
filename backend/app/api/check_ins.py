@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, status
 
-from app.api.schemas import CheckInResponse, ReplyRequest
+from app.api.schemas import CheckInResponse, ReplyRequest, StartRequest
 from app.application.service import CheckInService
 
 router = APIRouter(prefix="/api/check-ins", tags=["check-ins"])
@@ -20,8 +20,11 @@ Service = Annotated[CheckInService, Depends(_service)]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def start_check_in(request: Request, service: Service) -> CheckInResponse:
-    return CheckInResponse.build(await service.start(), request.app.state.questions)
+async def start_check_in(
+    request: Request, service: Service, body: StartRequest | None = None
+) -> CheckInResponse:
+    stored = await service.start(body.patient_id if body else None)
+    return CheckInResponse.build(stored, request.app.state.questions)
 
 
 @router.get("/{check_in_id}")

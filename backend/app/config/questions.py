@@ -23,9 +23,19 @@ class _QuestionEntry(BaseModel):
     ask: str = Field(min_length=1)
     ask_again: str = Field(min_length=1)
     ai_hint: str = Field(min_length=1)
+    ask_follow_up: str | None = None
     minimum: float | None = None
     maximum: float | None = None
     labels: dict[int, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _check_follow_up(self) -> Self:
+        if self.ask_follow_up is not None:
+            if self.kind is not QuestionKind.TEXT:
+                raise ValueError("only a text question can have ask_follow_up")
+            if "{previous}" not in self.ask_follow_up:
+                raise ValueError("ask_follow_up must contain {previous}")
+        return self
 
     @model_validator(mode="after")
     def _check_range(self) -> Self:

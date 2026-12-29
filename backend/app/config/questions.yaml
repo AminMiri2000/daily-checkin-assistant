@@ -7,6 +7,8 @@
 #   ask        first wording
 #   ask_again  wording after an unclear answer
 #   ai_hint    tells the AI how to read an answer
+#   ask_follow_up  optional, for text only. Used if the patient answered this in words last
+#              time. {previous} is replaced with those words.
 #   minimum, maximum   allowed range, for scale and hours only
 #   labels     optional names for scale values, shown on the buttons
 
@@ -42,5 +44,6 @@
   kind: text
   label: Symptoms
   ask: Do you have any symptoms today?
+  ask_follow_up: "Last time you mentioned: “{previous}”. How is that today, and is there anything new?"
   ask_again: "Could you tell me about any symptoms in a few words? If you have none, say none."
   ai_hint: "Copy the patient's own words about symptoms. Leave out questions and medicine."

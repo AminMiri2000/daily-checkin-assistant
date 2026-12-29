@@ -47,12 +47,16 @@ const SUMMARY: CheckIn = {
       value: 2,
       value_label: "Low",
       quote: "A bit low",
+      previous: 1,
+      previous_label: "Very low",
     },
     {
       question: PAIN,
       value: null,
       value_label: null,
       quote: null,
+      previous: null,
+      previous_label: null,
     },
   ],
 };
@@ -115,6 +119,7 @@ afterEach(() => {
   cleanup();
   fetchMock.mockReset();
   sessionStorage.clear();
+  localStorage.clear();
 });
 
 test("shows the notice required by the brief, word for word", () => {
@@ -178,7 +183,7 @@ test("shows what was saved when another reply came first", async () => {
 test("shows each value next to the patient's words", async () => {
   await startChat(SUMMARY);
   expect(screen.getByRole("row", { name: /Mood/ })).toHaveTextContent(
-    "2 (low)You said “A bit low”",
+    "2 (low)You said “A bit low”Last time: 1 (very low)",
   );
   expect(screen.getByRole("row", { name: /Pain/ })).toHaveTextContent("Empty");
 });
@@ -239,6 +244,27 @@ test("continues the same check-in after a refresh", async () => {
   render(<App />);
   await screen.findByRole("log");
   expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/check-ins/check-in-1");
+});
+
+function sentPatientId(call: number): string {
+  const body = String(fetchMock.mock.calls[call]?.[1]?.body);
+  return (JSON.parse(body) as { patient_id: string }).patient_id;
+}
+
+test("keeps the same patient ID, unless someone else starts", async () => {
+  await startChat();
+  cleanup();
+  sessionStorage.clear();
+  await startChat();
+  expect(sentPatientId(1)).toBe(sentPatientId(0));
+
+  cleanup();
+  sessionStorage.clear();
+  answerWith(ASKING, 201);
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "I'm someone else" }));
+  await screen.findByRole("log");
+  expect(sentPatientId(2)).not.toBe(sentPatientId(0));
 });
 
 test("starts fresh if the saved check-in is gone", async () => {

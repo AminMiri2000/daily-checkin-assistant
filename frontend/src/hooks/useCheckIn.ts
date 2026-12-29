@@ -9,6 +9,8 @@ import {
   type Reply,
   type ReplyMode,
 } from "../api/checkIns";
+import { newId } from "../newId";
+import { readPatientId, savePatientId } from "./savedPatient";
 import { readSavedId, saveId } from "./savedCheckIn";
 
 /**
@@ -61,8 +63,11 @@ export function useCheckIn() {
     }
   }, [run]);
 
-  const start = async () => {
-    if (await run(startCheckIn)) setProblem("offline");
+  /** `isSomeoneElse` starts without the last check-in made on this device. */
+  const start = async (isSomeoneElse = false) => {
+    const patientId = (!isSomeoneElse && readPatientId()) || newId();
+    savePatientId(patientId);
+    if (await run(() => startCheckIn(patientId))) setProblem("offline");
   };
 
   const deliver = async (id: string, reply: Reply) => {
@@ -105,21 +110,4 @@ export function useCheckIn() {
   };
 
   return { checkIn, pending, problem, isBusy, start, reply, retry, leave };
-}
-
-/** A random UUID. `crypto.randomUUID` is missing on plain http pages, except localhost. */
-function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"));
-  return [
-    hex.slice(0, 4),
-    hex.slice(4, 6),
-    hex.slice(6, 8),
-    hex.slice(8, 10),
-    hex.slice(10),
-  ]
-    .map((part) => part.join(""))
-    .join("-");
 }
