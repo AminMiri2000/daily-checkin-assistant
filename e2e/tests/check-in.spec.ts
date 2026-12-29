@@ -1,0 +1,99 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const conversation = (page: Page) => page.getByRole("log");
+const row = (page: Page, topic: string) =>
+  page.getByRole("row", { name: new RegExp(topic) });
+
+async function start(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start my check-in" }).click();
+  await expect(conversation(page)).toContainText("How is your mood today?");
+}
+
+async function write(page: Page, text: string) {
+  await page.getByLabel(/Your answer|What should change/).fill(text);
+  await page.getByRole("button", { name: "Send" }).click();
+}
+
+/** Fails if any part of the page is wider than the screen. */
+async function expectNoSidewaysScroll(page: Page) {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(extra).toBe(0);
+}
+
+test("the four steps of the brief, with a correction", async ({ page }) => {
+  // 1. Start and answer.
+  await start(page);
+  await write(page, "Low.");
+
+  // 2. An unclear answer is asked again.
+  await expect(conversation(page)).toContainText("How bad is your pain");
+  await write(page, "12.");
+  await expect(conversation(page)).toContainText("one whole number");
+  await expectNoSidewaysScroll(page);
+  await write(page, "Okay, 9.");
+  await expect(conversation(page)).toContainText("How long did you sleep");
+  await write(page, "From 11 to 6:30.");
+  await expect(conversation(page)).toContainText("any symptoms");
+  await write(page, "A rash on my arm. Is it from the new cream?");
+
+  // 3. The summary, a correction and the confirmation.
+  await expect(conversation(page)).toContainText("I can't give medical advice");
+  await expect(row(page, "Sleep")).toContainText("7.5");
+  await expect(row(page, "Pain")).toContainText("9");
+  await expectNoSidewaysScroll(page);
+  await write(page, "No, my pain is 5.");
+  await expect(row(page, "Pain")).toContainText("my pain is 5");
+  await page.getByRole("button", { name: "Yes, this is right" }).click();
+
+  // 4. The finished record.
+  await expect(page.getByRole("heading", { name: "Finished record" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  expect(JSON.parse(await page.locator("pre").innerText())).toEqual({
+    mood: 2,
+    pain: 5,
+    sleep_hours: 7.5,
+    symptoms: "A rash on my arm",
+    confirmed: "Yes",
+  });
+});
+
+const EMERGENCIES = [
+  "I cant breathe properly", // fixed phrase
+  "My chest feels tight", // recognised by the AI
+  "I blacked out", // the scripted AI fails on this one, so the backup list catches it
+];
+
+for (const reply of EMERGENCIES) {
+  test(`"${reply}" stops the chat`, async ({ page }) => {
+    await start(page);
+    await write(page, reply);
+    await expect(page.getByRole("alert")).toContainText("Call 911 now");
+    await expect(page.getByLabel("Your answer")).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByRole("alert")).toContainText("Call 911 now");
+  });
+}
+
+test("buttons work without any AI", async ({ page }) => {
+  await start(page);
+  await write(page, "Something the AI cannot read");
+  await expect(page.getByText("can't read sentences right now")).toBeVisible();
+  await page.getByRole("button", { name: "Good", exact: true }).click();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByRole("button", { name: "None" }).click();
+  await page.getByRole("button", { name: "Yes, this is right" }).click();
+  await expect(page.getByRole("heading", { name: "Finished record" })).toBeVisible();
+});
+
+test("a refresh continues the same check-in", async ({ page }) => {
+  await start(page);
+  await write(page, "Low.");
+  await expect(conversation(page)).toContainText("How bad is your pain");
+  await page.reload();
+  await expect(conversation(page)).toContainText("How bad is your pain");
+});

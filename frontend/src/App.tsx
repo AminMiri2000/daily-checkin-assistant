@@ -1,12 +1,32 @@
+import { Chat } from "./components/Chat";
+import { ProblemNotice } from "./components/ProblemNotice";
 import { PrototypeNotice } from "./components/PrototypeNotice";
+import { StartScreen } from "./components/StartScreen";
+import { useCheckIn } from "./hooks/useCheckIn";
 
 export function App() {
+  const { checkIn, pending, problem, isBusy, start, reply, retry, leave } =
+    useCheckIn();
+
   return (
     <>
       <PrototypeNotice />
       <main>
-        <h1>Daily check-in</h1>
-        <p>The chat will appear here.</p>
+        {checkIn ? (
+          <Chat
+            checkIn={checkIn}
+            pending={pending}
+            problem={problem}
+            isBusy={isBusy}
+            onReply={reply}
+            onLeave={leave}
+          />
+        ) : (
+          <StartScreen isBusy={isBusy} onStart={start} />
+        )}
+        {problem && (
+          <ProblemNotice problem={problem} isBusy={isBusy} onRetry={retry} />
+        )}
       </main>
     </>
   );

@@ -43,6 +43,7 @@ def test_a_new_question_needs_only_a_new_block(tmp_path: Path) -> None:
         SCALE.format(key="energy", minimum=1) * 2,
         SCALE.format(key="energy", minimum=1).replace("scale", "text"),
         SCALE.format(key="energy", minimum=1) + "  typo: 1\n",
+        SCALE.format(key="energy", minimum=1) + "  labels: { 9: Too high }\n",
     ],
 )
 def test_mistakes_in_the_file_are_reported(tmp_path: Path, content: str) -> None:

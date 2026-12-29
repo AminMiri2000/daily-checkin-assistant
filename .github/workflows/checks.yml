@@ -49,12 +49,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
-      - run: docker compose up --build --detach --scale api=3
+      # The fake AI makes the browser tests free and repeatable.
+      - run: docker compose -f docker-compose.yml -f e2e/docker-compose.yml up --build --detach --scale api=3
       - name: The page and the API answer through Nginx
         run: |
           curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/api/health/ready
           curl --fail --silent http://localhost:8080/ | grep "Daily check-in"
           test "$(docker compose ps --quiet api | wc -l)" -eq 3
+      - name: Whole conversations in a real browser, at computer and phone size
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
       - if: failure()
         run: docker compose logs
 

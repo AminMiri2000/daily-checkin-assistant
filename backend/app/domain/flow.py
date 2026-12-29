@@ -62,9 +62,14 @@ def current_question(check_in: CheckIn, questions: Sequence[Question]) -> Questi
     return None
 
 
+def require_open(check_in: CheckIn) -> None:
+    """Raise InvalidMoveError if the check-in is finished or stopped."""
+    _require(check_in, CheckInStatus.IN_PROGRESS, CheckInStatus.AWAITING_CONFIRMATION)
+
+
 def stop_for_emergency(check_in: CheckIn) -> Step:
     """Lock the check-in. Answers given so far are kept, but never confirmed."""
-    _require(check_in, CheckInStatus.IN_PROGRESS, CheckInStatus.AWAITING_CONFIRMATION)
+    require_open(check_in)
     stopped = replace(check_in, status=CheckInStatus.STOPPED_EMERGENCY)
     return Step(stopped, (Prompt(PromptKind.EMERGENCY),))
 

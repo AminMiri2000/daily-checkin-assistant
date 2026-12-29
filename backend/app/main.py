@@ -1,27 +1,50 @@
 """Builds the web application. Start it with ``uvicorn --factory app.main:create_app``."""
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import check_ins, health
+from app.api.errors import add_error_handlers
+from app.application.reader import ReplyReader
+from app.application.service import CheckInService
+from app.config.providers import load_providers
 from app.config.questions import load_questions
 from app.config.settings import Settings, get_settings
+from app.infrastructure.ai.factory import create_chain
 from app.infrastructure.database.engine import create_engine
+from app.infrastructure.database.store import PostgresCheckInStore
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Create the app. Tests pass their own settings."""
+def create_app(settings: Settings | None = None, reader: ReplyReader | None = None) -> FastAPI:
+    """Create the app. Tests pass their own settings and a reader that needs no AI."""
     settings = settings or get_settings()
+    reader = reader or _create_reader(settings)
+    questions = load_questions()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.questions = load_questions()
-        app.state.engine = create_engine(settings)
+        engine = create_engine(settings)
+        app.state.engine = engine
+        app.state.service = CheckInService(PostgresCheckInStore(engine), reader, questions)
         yield
-        await app.state.engine.dispose()
+        await engine.dispose()
 
     app = FastAPI(title="Daily check-in assistant", lifespan=lifespan)
+    app.state.questions = questions
     app.include_router(health.router)
+    app.include_router(check_ins.router)
+    add_error_handlers(app)
     return app
+
+
+def _create_reader(settings: Settings) -> ReplyReader:
+    return create_chain(
+        settings.ai_provider_names,
+        load_providers(settings.providers_file),
+        os.environ,
+        timeout_seconds=settings.ai_timeout_seconds,
+        max_concurrent=settings.ai_max_concurrent,
+    )

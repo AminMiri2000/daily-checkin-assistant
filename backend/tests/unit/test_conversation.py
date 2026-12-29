@@ -53,6 +53,22 @@ async def test_summary_reply_is_read_without_a_question(questions: tuple[Questio
     assert step.prompts[-1].kind is PromptKind.FINISHED
 
 
+async def test_a_possible_emergency_stops_the_chat_when_the_ai_is_down(
+    questions: tuple[Question, ...],
+) -> None:
+    check_in = flow.start(uuid4(), questions).check_in
+    step = await handle_reply(check_in, questions, "My chest feels tight", FakeReader())
+    assert step.check_in.status is CheckInStatus.STOPPED_EMERGENCY
+
+
+async def test_a_working_ai_decides_about_warning_signs(questions: tuple[Question, ...]) -> None:
+    """The broad backup list must not overrule an AI that understood the reply."""
+    reader = FakeReader(ReplyUnderstanding((Finding("mood", Outcome.ANSWERED, "Good", 4),)))
+    check_in = flow.start(uuid4(), questions).check_in
+    step = await handle_reply(check_in, questions, "Good, no blood today", reader)
+    assert step.check_in.status is CheckInStatus.IN_PROGRESS
+
+
 async def test_ai_failure_is_passed_on(questions: tuple[Question, ...]) -> None:
     check_in = flow.start(uuid4(), questions).check_in
     with pytest.raises(ReaderUnavailableError):

@@ -8,6 +8,7 @@
 #   ask_again  wording after an unclear answer
 #   ai_hint    tells the AI how to read an answer
 #   minimum, maximum   allowed range, for scale and hours only
+#   labels     optional names for scale values, shown on the buttons
 
 - key: mood
   kind: scale
@@ -17,6 +18,7 @@
   ai_hint: "1 very low, 2 low, 3 okay, 4 good, 5 very good"
   minimum: 1
   maximum: 5
+  labels: { 1: Very low, 2: Low, 3: Okay, 4: Good, 5: Very good }
 
 - key: pain
   kind: scale
