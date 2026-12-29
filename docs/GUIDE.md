@@ -168,6 +168,21 @@ patients through the real conversation code. It also sends 40 new replies, 10 of
 other words, and compares everything with a version that uses simple rules and no AI. The scores and
 every miss are saved in `backend/evaluation/results`.
 
+Results on December 29, 2026:
+
+| Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
+|---|---|---|---|
+| Gemini 3.5 Flash-Lite | 60 of 60 | 28 of 30 | 10 of 10 |
+| Simple rules, no AI | 52 of 60 | 16 of 30 | 0 of 10 |
+
+None of the 30 everyday replies stopped the chat by mistake. The two misses were "meh, so-so", read as
+low instead of okay, and "breathless with laughter at a film", kept as a symptom. The patient would see
+both in the summary and could correct them. We did not adjust the instructions afterwards, because then
+these replies would no longer be a fair test.
+
+This is one run on a small set of made-up replies, written by the same people who built the tool. It
+shows that the approach works, not that it is safe for real patients.
+
 ## 8. The database
 
 ```mermaid

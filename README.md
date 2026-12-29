@@ -36,6 +36,15 @@ Measure how well an AI reads replies (uses its real API):
 docker compose run --rm --build evaluate --provider gemini
 ```
 
+## How well the AI does
+
+| Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
+|---|---|---|---|
+| Gemini 3.5 Flash-Lite | 60 of 60 | 28 of 30 | 10 of 10 |
+| Simple rules, no AI | 52 of 60 | 16 of 30 | 0 of 10 |
+
+[Every miss](backend/evaluation/results/gemini.md) is listed, and [the guide](docs/GUIDE.md) explains the test.
+
 ## Choose the AI
 
 Set `AI_PROVIDERS` in `.env`. Gemini, Groq, Claude and local models through Ollama are ready to
