@@ -82,8 +82,14 @@ export function useCheckIn() {
     }
   };
 
-  const reply = async (text: string, mode: ReplyMode) => {
-    if (checkIn) await deliver(checkIn.id, { id: newId(), text, mode });
+  const reply = async (text: string, mode: ReplyMode, changeKey?: string) => {
+    if (!checkIn) return;
+    await deliver(checkIn.id, {
+      id: newId(),
+      text,
+      mode,
+      change_key: changeKey,
+    });
   };
 
   const retry = async () => {

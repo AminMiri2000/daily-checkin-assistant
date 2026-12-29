@@ -32,8 +32,8 @@ def nothing(quote: str) -> Finding:
     return Finding("symptoms", Outcome.NOTHING_TO_REPORT, quote)
 
 
-def understood(*findings: Finding, advice: bool = False) -> ReplyUnderstanding:
-    return ReplyUnderstanding(findings, asks_medical_advice=advice)
+def understood(*findings: Finding, question: str | None = None) -> ReplyUnderstanding:
+    return ReplyUnderstanding(findings, medical_questions=(question,) if question else ())
 
 
 def play(questions: Questions, *replies: tuple[str, ReplyUnderstanding]) -> Step:
@@ -123,17 +123,32 @@ def test_respects_a_refusal_without_asking_again(questions: Questions) -> None:
 
 def test_medical_question_gets_the_fixed_reply_first(questions: Questions) -> None:
     step = play(
-        questions, ("Good. More pills?", understood(number("mood", 4, "Good"), advice=True))
+        questions,
+        ("Good. More pills?", understood(number("mood", 4, "Good"), question="More pills?")),
     )
     assert step.prompts == (Prompt(PromptKind.MEDICAL_ADVICE), Prompt(PromptKind.ASK, "pain"))
 
 
 def test_medical_question_alone_still_asks_again(questions: Questions) -> None:
-    step = play(questions, ("Should I take more pills?", understood(advice=True)))
+    step = play(
+        questions, ("Should I take more pills?", understood(question="Should I take more pills?"))
+    )
     assert [prompt.kind for prompt in step.prompts] == [
         PromptKind.MEDICAL_ADVICE,
         PromptKind.ASK_AGAIN,
     ]
+
+
+def test_medical_questions_are_kept_once_in_the_patients_words(questions: Questions) -> None:
+    asked = understood(question="more PILLS?")
+    step = play(questions, ("Should I take More pills?", asked), ("More pills?", asked))
+    assert step.check_in.care_team_questions == ("More pills?",)
+
+
+def test_a_question_the_ai_reworded_keeps_the_whole_reply(questions: Questions) -> None:
+    reply = "Good. Is it the cream?"
+    step = play(questions, (reply, understood(question="Does the cream cause it?")))
+    assert step.check_in.care_team_questions == (reply,)
 
 
 class TestSymptomsMentionedEarly:

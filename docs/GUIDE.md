@@ -139,12 +139,14 @@ A stopped chat stays stopped. It keeps the answers given so far, but is never co
 | Still unclear the second time | Left empty | The record must not hold guesses |
 | Several answers in one reply | Those number questions are skipped | Nobody likes repeating themselves |
 | A symptom mentioned early | Kept, and symptoms are still asked | There may be more to tell |
+| "A rash. Is it from the new cream?" | Records the rash, keeps the question for the care team, gives no advice | The care team would want to see it |
+| Patient taps "Change" at the summary | That answer is asked again, by button or in words | Corrections must not depend on the AI |
 | "Yes, but my pain is 5" | Corrects, then shows the summary again | A correction beats a yes |
 
 ## 7. The AI
 
 **Its only job** is to fill in a fixed form about one reply: which question it answers, the
-patient's exact words, the value, and two flags (possible emergency, medical question). It never
+patient's exact words, the value, any medical question, and whether it might be an emergency. It never
 writes a message to the patient.
 
 **What can go wrong, and what catches it**
@@ -170,7 +172,9 @@ patients through the real conversation code. It also sends 40 new replies, 10 of
 other words, and compares everything with a version that uses simple rules and no AI. The scores and
 every miss are saved in `backend/evaluation/results`.
 
-Results on December 29, 2026:
+Add `--runs 3` to repeat the test and see how consistent the AI is.
+
+Results on December 29, 2026, before the test also checked medical questions (section 6):
 
 | Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
 |---|---|---|---|
@@ -195,6 +199,7 @@ erDiagram
         text status
         jsonb answers "one entry per question"
         jsonb asked_again
+        jsonb care_team_questions "medical questions, never answered"
         int version "stops lost updates"
         timestamptz created_at
         timestamptz updated_at
@@ -261,6 +266,6 @@ so update it if you keep the new one.
 - **There is no sign-in.** Anyone with a check-in's random ID could open it.
 - **Emergencies in other words depend mostly on the AI.** Without it, a list of warning signs is used,
   which is broader but understands less.
-- **Corrections in words need the AI.** Without it, the patient can confirm or leave, but not correct.
+- **Corrections in a sentence need the AI.** Without it, the patient can still tap "Change".
 - **English only,** and each check-in stands alone. The chat does not remember yesterday.
 - **Browser tests use a scripted AI.** The real one is measured separately, as section 7 explains.

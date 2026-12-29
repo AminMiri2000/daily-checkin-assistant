@@ -30,7 +30,7 @@ Created by `python -m evaluation` on {date}. All patients and replies are made u
 |---|---|---|---|
 {rows}
 
-- **12 patients:** full conversations from the brief. Checks four values and the ending.
+- **12 patients:** full conversations from the brief. Checks four values, questions and the ending.
 - **New replies:** single replies written before the prompt was tested.
 - **Simple rules:** numbers and keywords, without AI, through the same conversation code.
 

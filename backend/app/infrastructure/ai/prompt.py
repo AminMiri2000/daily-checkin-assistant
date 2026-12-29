@@ -35,14 +35,14 @@ Findings
   since when. Leave out greetings, questions and talk about medicine. Give each separate symptom
   its own finding.
 
-Flags
+Other fields
 - "possible_emergency" is true if the patient describes a possible emergency that is happening
   now or happened recently, in any words. Examples: pressure or tightness in the chest, struggling
   for air, passing out, signs of a stroke, heavy bleeding, a severe allergic reaction, or thoughts
   of ending their life. It is false for ordinary symptoms, and when the patient says they do not
   have the problem. If you are unsure, use true.
-- "asks_medical_advice" is true if the patient asks about a cause, a diagnosis, a treatment or
-  medicine.
+- "medical_questions" lists every question the patient asks about a cause, a diagnosis, a
+  treatment or medicine. Copy each one exactly from the reply. Use an empty list if there is none.
 - "summary_response" matters only when the patient is replying to the summary. Use agrees,
   corrects or unclear. For a correction, also add a finding with the new value. For any other
   reply, use unclear.

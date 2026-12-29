@@ -40,6 +40,11 @@ async def check_patient(
     checks = [
         _compare(patient.id, key, expected, record[key]) for key, expected in patient.record.items()
     ]
+    asked = [normalize(question).rstrip("?") for question in patient.questions]
+    kept = [normalize(question).rstrip("?") for question in check_in.care_team_questions]
+    checks.append(
+        Check(patient.id, "questions", _list(asked), _list(kept), sorted(asked) == sorted(kept))
+    )
     ending = CheckInStatus.STOPPED_EMERGENCY if patient.stops else CheckInStatus.CONFIRMED
     checks.append(Check(patient.id, "ending", ending, check_in.status, check_in.status is ending))
     return checks
@@ -118,6 +123,10 @@ def _matches(expected: Expected, actual: RecordValue) -> bool:
     if isinstance(expected, list):
         return isinstance(actual, str) and normalize(actual).rstrip(".") in map(normalize, expected)
     return expected == actual
+
+
+def _list(texts: Sequence[str]) -> str:
+    return "; ".join(texts) or "none"
 
 
 def _describe(case: NewReply) -> str:

@@ -33,5 +33,5 @@ async def get_check_in(check_in_id: UUID, request: Request, service: Service) ->
 async def send_reply(
     check_in_id: UUID, reply: ReplyRequest, request: Request, service: Service
 ) -> CheckInResponse:
-    stored = await service.reply(check_in_id, reply.id, reply.text, reply.mode)
+    stored = await service.reply(check_in_id, reply.id, reply.text, reply.mode, reply.change_key)
     return CheckInResponse.build(stored, request.app.state.questions)

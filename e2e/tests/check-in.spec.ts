@@ -46,6 +46,7 @@ test("the four steps of the brief, with a correction", async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await write(page, "No, my pain is 5.");
   await expect(row(page, "Pain")).toContainText("my pain is 5");
+  await expect(page.getByRole("region", { name: "You also asked" })).toContainText("new cream");
   await page.getByRole("button", { name: "Yes, this is right" }).click();
 
   // 4. The finished record.
@@ -86,6 +87,11 @@ test("buttons work without any AI", async ({ page }) => {
   await page.getByRole("button", { name: "3", exact: true }).click();
   await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: "None" }).click();
+
+  // Corrections do not need the AI either.
+  await page.getByRole("button", { name: "Change Pain" }).click();
+  await page.getByRole("button", { name: "6", exact: true }).click();
+  await expect(row(page, "Pain")).toContainText("6");
   await page.getByRole("button", { name: "Yes, this is right" }).click();
   await expect(page.getByRole("heading", { name: "Finished record" })).toBeVisible();
 });

@@ -18,7 +18,7 @@ const finding = (question_key, quote, number = null, more = {}) => ({
 const reading = (findings, flags = {}) => ({
   findings,
   possible_emergency: false,
-  asks_medical_advice: false,
+  medical_questions: [],
   summary_response: "unclear",
   ...flags,
 });
@@ -35,7 +35,7 @@ const READINGS = {
   ]),
   "A rash on my arm. Is it from the new cream?": reading(
     [finding("symptoms", "A rash on my arm")],
-    { asks_medical_advice: true },
+    { medical_questions: ["Is it from the new cream?"] },
   ),
   "No, my pain is 5.": reading([finding("pain", "my pain is 5", 5)], {
     summary_response: "corrects",

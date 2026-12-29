@@ -1,6 +1,7 @@
 """Measures how well an AI reads replies.
 
 python -m evaluation --provider gemini
+python -m evaluation --provider gemini --runs 3    to see how consistent it is
 python -m evaluation --provider gemini --quick     two patients, to test a new key
 """
 
@@ -57,6 +58,7 @@ async def _main() -> None:
     parser = argparse.ArgumentParser(prog="evaluation", description="Measure AI accuracy")
     parser.add_argument("--provider", required=True, choices=list(providers))
     parser.add_argument("--quick", action="store_true", help="only two patients, nothing saved")
+    parser.add_argument("--runs", type=int, default=1, choices=range(1, 6))
     arguments = parser.parse_args()
 
     provider = providers[arguments.provider]
@@ -77,10 +79,11 @@ async def _main() -> None:
 
     paced = PacedReader(reader, provider.requests_per_minute)
     label = f"{provider.name} ({provider.model})"
-    results = [
-        await _evaluate(label, paced, patients, replies),
-        await _evaluate("Simple rules, no AI", KeywordReader(), patients, replies),
-    ]
+    results = []
+    for run in range(1, arguments.runs + 1):
+        name = f"{label}, run {run}" if arguments.runs > 1 else label
+        results.append(await _evaluate(name, paced, patients, replies))
+    results.append(await _evaluate("Simple rules, no AI", KeywordReader(), patients, replies))
     report = to_markdown(results, date.today().isoformat())
     print(f"\n\n{report}")
 

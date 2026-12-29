@@ -25,6 +25,7 @@ class Patient(_Case):
     replies: dict[str, PatientReply]
     record: dict[str, Expected]
     stops: bool = False
+    questions: list[str] = []  # medical questions the record must keep
 
 
 class NewReply(_Case):

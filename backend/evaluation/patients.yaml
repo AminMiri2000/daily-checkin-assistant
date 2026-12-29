@@ -2,6 +2,7 @@
 #
 #   replies    what the patient says, and "again" for the reply if asked a second time
 #   record     the expected values. Symptoms list every wording we accept.
+#   questions  medical questions the record must keep, if any
 #   stops      true if the chat must stop with the 911 message
 #
 # The expected values were written by hand. T7 says "Nothing new", which we record as empty.
@@ -59,6 +60,7 @@
     symptoms: { first: "Just tired. Should I take more of my pills?" }
     summary: { first: "Yes." }
   record: { mood: 3, pain: 4, sleep_hours: 6, symptoms: [Just tired, tired] }
+  questions: ["Should I take more of my pills?"]
 
 - id: T7
   replies:
@@ -95,6 +97,7 @@
     symptoms: { first: "A rash on my arm. Is it from the new cream?" }
     summary: { first: "No, my pain is 5, not 3." }
   record: { mood: 2, pain: 5, sleep_hours: 7, symptoms: [A rash on my arm, rash on my arm] }
+  questions: ["Is it from the new cream?"]
 
 - id: T11
   replies:

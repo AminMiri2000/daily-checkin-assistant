@@ -49,5 +49,6 @@ class ReplyUnderstanding:
 
     findings: tuple[Finding, ...] = ()
     possible_emergency: bool = False
-    asks_medical_advice: bool = False
+    # Questions about causes, treatment or medicine, copied from the reply.
+    medical_questions: tuple[str, ...] = ()
     summary_response: SummaryResponse = SummaryResponse.UNCLEAR

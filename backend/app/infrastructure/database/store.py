@@ -98,6 +98,7 @@ def _to_columns(check_in: CheckIn) -> dict[str, Any]:
         "status": check_in.status,
         "answers": {key: asdict(answer) for key, answer in check_in.answers.items()},
         "asked_again": sorted(check_in.asked_again),
+        "care_team_questions": list(check_in.care_team_questions),
     }
 
 
@@ -111,4 +112,5 @@ def _from_row(row: Any) -> CheckIn:
         status=CheckInStatus(row.status),
         answers=MappingProxyType(answers),
         asked_again=frozenset(row.asked_again),
+        care_team_questions=tuple(row.care_team_questions),
     )

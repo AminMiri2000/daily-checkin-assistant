@@ -23,6 +23,8 @@ class ReplyRequest(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_REPLY_LENGTH)
     ]
     mode: ReplyMode = ReplyMode.WRITTEN
+    # Set when the patient changes one answer at the summary.
+    change_key: str | None = None
 
 
 class MessageResponse(BaseModel):
@@ -47,8 +49,7 @@ class QuestionResponse(BaseModel):
 class AnswerResponse(BaseModel):
     """One line of the summary, with the words it is based on."""
 
-    key: str
-    label: str
+    question: QuestionResponse
     value: RecordValue
     value_label: str | None
     quote: str | None
@@ -60,6 +61,7 @@ class CheckInResponse(BaseModel):
     messages: list[MessageResponse]
     current_question: QuestionResponse | None
     answers: list[AnswerResponse]
+    care_team_questions: list[str]
     record: dict[str, RecordValue]
 
     @classmethod
@@ -77,6 +79,7 @@ class CheckInResponse(BaseModel):
             ],
             current_question=_question(current) if current else None,
             answers=[_answer(stored, question, record[question.key]) for question in questions],
+            care_team_questions=list(check_in.care_team_questions),
             record=record,
         )
 
@@ -97,8 +100,7 @@ def _question(question: Question) -> QuestionResponse:
 def _answer(stored: StoredCheckIn, question: Question, value: RecordValue) -> AnswerResponse:
     answer = stored.check_in.answers.get(question.key)
     return AnswerResponse(
-        key=question.key,
-        label=question.label,
+        question=_question(question),
         value=value,
         value_label=question.labels.get(value) if isinstance(value, int) else None,
         quote=answer.quote if answer else None,
