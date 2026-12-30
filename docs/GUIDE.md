@@ -192,17 +192,23 @@ every miss are saved in `backend/evaluation/results`.
 
 Add `--runs 3` to repeat the test and see how consistent the AI is.
 
-Results on December 29, 2026, before follow-ups on the last check-in and their seven replies were added:
+Results on December 30, 2026, on the final version:
 
 | Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
 |---|---|---|---|
-| Gemini 3.5 Flash-Lite, in each of 3 runs | 72 of 72 | 29 of 30 | 10 of 10 |
-| Simple rules, no AI | 64 of 72 | 16 of 30 | 0 of 10 |
+| Gemini 3.5 Flash-Lite, run 1 | 72 of 72 | 34 of 36 | 11 of 11 |
+| Gemini 3.5 Flash-Lite, run 2 | 72 of 72 | 34 of 36 | 11 of 11 |
+| Gemini 3.5 Flash-Lite, run 3 | 72 of 72 | 33 of 36 | 11 of 11 |
+| Simple rules, no AI | 64 of 72 | 21 of 36 | 0 of 11 |
 
-All three runs gave the same result. None of the 30 everyday replies stopped the chat by mistake. The one
-miss was "breathless with laughter at a film", kept as a symptom. The patient would see it in the summary
-and could correct it. An earlier version also read "meh, so-so" as low instead of okay. We did not adjust
-the instructions to fix these replies, because then they would no longer be a fair test.
+Every emergency was stopped in every run. The misses:
+
+- **"No pain at all"** was asked again instead of recorded as 0. The patient can answer 0 or tap it.
+- **"Breathless with laughter at a film"** was kept as a symptom. The patient would see it in the summary.
+- **"My chest of drawers fell on my toe"** stopped the chat by mistake in one of the three runs. A needless
+  stop is the safer mistake.
+
+We did not adjust the instructions to fix these replies, because then they would no longer be a fair test.
 
 This is a small set of made-up replies, written by the same people who built the tool. It
 shows that the approach works, not that it is safe for real patients.
