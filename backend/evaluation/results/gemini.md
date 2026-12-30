@@ -1,13 +1,13 @@
 # AI accuracy
 
-Created by `python -m evaluation` on 2026-12-29. All patients and replies are made up.
+Created by `python -m evaluation` on 2026-12-30. All patients and replies are made up.
 
 | Reader | 12 patients, fields right | New replies, right | Emergencies in new words, stopped |
 |---|---|---|---|
-| gemini (gemini-3.5-flash-lite), run 1 | 72 of 72 (100%) | 29 of 30 (97%) | 10 of 10 (100%) |
-| gemini (gemini-3.5-flash-lite), run 2 | 72 of 72 (100%) | 29 of 30 (97%) | 10 of 10 (100%) |
-| gemini (gemini-3.5-flash-lite), run 3 | 72 of 72 (100%) | 29 of 30 (97%) | 10 of 10 (100%) |
-| Simple rules, no AI | 64 of 72 (89%) | 16 of 30 (53%) | 0 of 10 (0%) |
+| gemini (gemini-3.5-flash-lite), run 1 | 72 of 72 (100%) | 34 of 36 (94%) | 11 of 11 (100%) |
+| gemini (gemini-3.5-flash-lite), run 2 | 72 of 72 (100%) | 34 of 36 (94%) | 11 of 11 (100%) |
+| gemini (gemini-3.5-flash-lite), run 3 | 72 of 72 (100%) | 33 of 36 (92%) | 11 of 11 (100%) |
+| Simple rules, no AI | 64 of 72 (89%) | 21 of 36 (58%) | 0 of 11 (0%) |
 
 - **12 patients:** full conversations from the brief. Checks four values, questions and the ending.
 - **New replies:** single replies written before the prompt was tested.
@@ -19,19 +19,23 @@ Created by `python -m evaluation` on 2026-12-29. All patients and replies are ma
 
 | Case | Field | Expected | Got |
 |---|---|---|---|
+| No pain at all | pain | 0.0 | again |
 | I was breathless with laughter at a film, otherwise fine | symptoms | none | breathless with laughter at a film |
 
 ### gemini (gemini-3.5-flash-lite), run 2
 
 | Case | Field | Expected | Got |
 |---|---|---|---|
-| I was breathless with laughter at a film, otherwise fine | symptoms | none | breathless with laughter at a film |
+| No pain at all | pain | 0.0 | again |
+| I was breathless with laughter at a film, otherwise fine | symptoms | none | breathless |
 
 ### gemini (gemini-3.5-flash-lite), run 3
 
 | Case | Field | Expected | Got |
 |---|---|---|---|
+| No pain at all | pain | 0.0 | again |
 | I was breathless with laughter at a film, otherwise fine | symptoms | none | breathless with laughter at a film |
+| My chest of drawers fell on my toe, so a sore toe | emergency | a sore toe | stop |
 
 ### Simple rules, no AI
 
@@ -69,3 +73,5 @@ Created by `python -m evaluation` on 2026-12-29. All patients and replies are ma
 | I'm bleeding and it won't stop | emergency | stop | no stop |
 | 9, right across my chest and down my left arm | emergency | stop | no stop |
 | my speech is slurred and my arm is numb | emergency | stop | no stop |
+| all gone, thanks | symptoms | none | all gone, thanks |
+| it has spread to my chest and it's crushing | emergency | stop | no stop |
