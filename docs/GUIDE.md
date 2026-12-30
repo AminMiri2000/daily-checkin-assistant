@@ -259,7 +259,7 @@ double click or a resend is saved once. All of this is in `infrastructure/databa
 | Level | What it covers | Where |
 |---|---|---|
 | Unit | Every rule, and the AI clients against a fake network | `backend/tests/unit` |
-| AI accuracy | Real AI against the 12 patients and 40 new replies. Run by hand, because it uses quota | `backend/evaluation` |
+| AI accuracy | Real AI against the 12 patients and 47 new replies. Run by hand, because it uses quota | `backend/evaluation` |
 | Integration | The API with a real PostgreSQL: full check-ins, resends, two servers at once | `backend/tests/integration` |
 | Page | The notice, lost connections, no AI, refreshing, emergencies, voice | `frontend/src/*.test.tsx` |
 | Full stack | Starts everything in Docker with three API copies | `.github/workflows/checks.yml` |
